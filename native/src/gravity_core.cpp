@@ -301,6 +301,7 @@ void GravityState::load(Object *o) {
 	read_doubles(o, "radius", radius);
 	read_doubles(o, "hill", hill);
 	read_doubles(o, "rail", rail);
+	read_doubles(o, "offset", offset);
 	read_ints(o, "mode", mode);
 	read_ints(o, "parent", parent);
 	read_ints(o, "delta_body", delta_body);
@@ -336,6 +337,7 @@ void GravityState::store(Object *o) const {
 	o->set("acc", to_packed(acc));
 	o->set("hill", to_packed(hill));
 	o->set("rail", to_packed(rail));
+	o->set("offset", to_packed(offset));
 	o->set("mode", to_packed(mode));
 	o->set("parent", to_packed(parent));
 	o->set("p_mode", to_packed(p_mode));
@@ -536,10 +538,13 @@ void GravityCore::preview_state(GravityState &s, double t) {
 		double half = 0.5 * delta * delta;
 		for (int64_t i = 0; i < n; i++) {
 			int64_t b = i * 3;
+			int64_t o = i * 6;
 			if (s.mode[i] == FREE || s.mode[i] == GHOST) {
 				for (int k = 0; k < 3; k++) {
-					s.view_pos[b + k] = s.pos[b + k] + s.vel[b + k] * delta + s.acc[b + k] * half;
-					s.view_vel[b + k] = s.vel[b + k] + s.acc[b + k] * delta;
+					double x0 = s.pos[b + k] - s.offset[o + k];
+					double v0 = s.vel[b + k] - s.offset[o + 3 + k];
+					s.view_pos[b + k] = x0 + v0 * delta + s.acc[b + k] * half;
+					s.view_vel[b + k] = v0 + s.acc[b + k] * delta;
 				}
 			} else if (s.mode[i] == GONE) {
 				for (int k = 0; k < 3; k++) {
@@ -548,12 +553,7 @@ void GravityCore::preview_state(GravityState &s, double t) {
 				}
 			}
 		}
-		placed.assign(n, 0);
-		for (int64_t i = 0; i < n; i++) {
-			if (s.mode[i] == RAILS) {
-				place_one(s, i, t, s.view_pos, s.view_vel);
-			}
-		}
+		place_rails(s, t, s.view_pos, s.view_vel, true, false);
 	}
 	const double *elements = s.p_elem.data();
 	for (int64_t p = 0; p < count; p++) {
@@ -594,6 +594,9 @@ void GravityCore::prepare(GravityState &s) {
 	if ((int64_t)s.hill.size() != n) {
 		s.hill.assign(n, INF);
 	}
+	if ((int64_t)s.offset.size() != n * 6) {
+		s.offset.assign(n * 6, 0.0);
+	}
 	if (s.p_next.size() != s.p_mode.size()) {
 		size_t old = s.p_next.size();
 		s.p_next.resize(s.p_mode.size());
@@ -618,7 +621,7 @@ void GravityCore::prepare(GravityState &s) {
 }
 
 void GravityCore::refresh_accelerations(GravityState &s) {
-	place_rails(s, s.time);
+	place_rails(s, s.time, s.pos, s.vel, false, true);
 	double tau = body_forces(s, s.time);
 	int64_t n3 = s.n() * 3;
 	for (int64_t k = 0; k < n3; k++) {
@@ -633,19 +636,23 @@ void GravityCore::step(GravityState &s, double h, PackedInt32Array &collisions, 
 	double *pos = s.pos.data();
 	double *vel = s.vel.data();
 	double *acc = s.acc.data();
+	const double *offset = s.offset.data();
 	prev = s.pos;
 	double half = 0.5 * h * h;
 	for (int64_t i = 0; i < n; i++) {
 		int32_t m = s.mode[i];
 		if (m == FREE || m == GHOST) {
 			int64_t b = i * 3;
-			pos[b] += vel[b] * h + acc[b] * half;
-			pos[b + 1] += vel[b + 1] * h + acc[b + 1] * half;
-			pos[b + 2] += vel[b + 2] * h + acc[b + 2] * half;
+			int64_t o = i * 6;
+			for (int k = 0; k < 3; k++) {
+				double v0 = vel[b + k] - offset[o + 3 + k];
+				pos[b + k] = (pos[b + k] - offset[o + k]) + (v0 * h + acc[b + k] * half);
+				vel[b + k] = v0;
+			}
 		}
 	}
 	double t1 = s.time + h;
-	place_rails(s, t1);
+	place_rails(s, t1, s.pos, s.vel, true, true);
 	double tau = body_forces(s, t1);
 	double half_h = 0.5 * h;
 	for (int64_t i = 0; i < n; i++) {
@@ -656,6 +663,12 @@ void GravityCore::step(GravityState &s, double h, PackedInt32Array &collisions, 
 				vel[b + k] += (acc[b + k] + new_acc[b + k]) * half_h;
 				acc[b + k] = new_acc[b + k];
 			}
+		}
+	}
+	placed.assign(n, 0);
+	for (int64_t i = 0; i < n; i++) {
+		if (s.mode[i] == RAILS) {
+			place_one(s, i, s.pos, s.vel);
 		}
 	}
 	s.time = t1;
@@ -789,6 +802,7 @@ double GravityCore::body_forces(GravityState &s, double t) {
 		double xi = pos[bi];
 		double yi = pos[bi + 1];
 		double zi = pos[bi + 2];
+		bool head = mi == FREE && group_mass[i] > mass[i];
 		int64_t mask = simple ? 0 : mask_at(s, xi, yi, zi);
 		double ax = 0.0;
 		double ay = 0.0;
@@ -798,7 +812,7 @@ double GravityCore::body_forces(GravityState &s, double t) {
 				continue;
 			}
 			int32_t mj = mode[j];
-			if (mj == GONE || (mi == GHOST && mj == GHOST)) {
+			if (mj == GONE || (mi == GHOST && mj == GHOST) || (head && mj == RAILS && s.parent[j] == i)) {
 				continue;
 			}
 			double m = simple ? mass[j] : felt_mass(s, j, mask);
@@ -833,11 +847,71 @@ double GravityCore::body_forces(GravityState &s, double t) {
 				}
 			}
 		}
+		if (head) {
+			ax *= mass[i];
+			ay *= mass[i];
+			az *= mass[i];
+			for (int64_t c = 0; c < n; c++) {
+				if (mode[c] != RAILS || s.parent[c] != i || mass[c] == 0.0) {
+					continue;
+				}
+				double pull[3];
+				pull_on_moon(s, c, i, soften, simple, pull);
+				ax += mass[c] * pull[0];
+				ay += mass[c] * pull[1];
+				az += mass[c] * pull[2];
+			}
+			ax /= group_mass[i];
+			ay /= group_mass[i];
+			az /= group_mass[i];
+		}
 		new_acc[bi] = ax;
 		new_acc[bi + 1] = ay;
 		new_acc[bi + 2] = az;
 	}
 	return std::sqrt(tau2);
+}
+
+void GravityCore::pull_on_moon(const GravityState &s, int64_t c, int64_t head, bool soften, bool simple, double out[3]) const {
+	int64_t n = s.n();
+	const double *pos = s.pos.data();
+	const int32_t *mode = s.mode.data();
+	double g = G * s.g_scale;
+	int64_t bc = c * 3;
+	double xc = pos[bc];
+	double yc = pos[bc + 1];
+	double zc = pos[bc + 2];
+	int64_t mask = simple ? 0 : mask_at(s, xc, yc, zc);
+	double ax = 0.0;
+	double ay = 0.0;
+	double az = 0.0;
+	for (int64_t j = 0; j < n; j++) {
+		int32_t mj = mode[j];
+		if (j == c || j == head || mj == GONE || (mj == RAILS && s.parent[j] == head)) {
+			continue;
+		}
+		double m = simple ? s.mass[j] : felt_mass(s, j, mask);
+		if (m == 0.0) {
+			continue;
+		}
+		int64_t bj = j * 3;
+		double dx = pos[bj] - xc;
+		double dy = pos[bj + 1] - yc;
+		double dz = pos[bj + 2] - zc;
+		double r2 = dx * dx + dy * dy + dz * dz;
+		if (soften) {
+			double soft = s.radius[c] + s.radius[j];
+			r2 += soft * soft;
+		}
+		double r = std::sqrt(r2);
+		double f = g * m / (r2 * r);
+		ax += f * dx;
+		ay += f * dy;
+		az += f * dz;
+	}
+	out[0] = ax;
+	out[1] = ay;
+	out[2] = az;
 }
 
 void GravityCore::pull_at(const GravityState &s, double x, double y, double z, int64_t skip, bool soften, double vx,
@@ -893,35 +967,101 @@ void GravityCore::pull_at(const GravityState &s, double x, double y, double z, i
 	out[3] = std::sqrt(tau2);
 }
 
-void GravityCore::place_rails(GravityState &s, double t) {
+void GravityCore::place_rails(GravityState &s, double t, std::vector<double> &positions, std::vector<double> &velocities,
+		bool centres, bool store) {
 	int64_t n = s.n();
+	const int32_t *mode = s.mode.data();
+	rel.resize(n * 6);
+	group_mass = s.mass;
+	off.assign(n * 6, 0.0);
+	for (int64_t i = 0; i < n; i++) {
+		if (mode[i] != RAILS) {
+			continue;
+		}
+		double state[6];
+		state_from_element_set(s.rail.data() + i * ES, t, state);
+		for (int k = 0; k < 6; k++) {
+			rel[i * 6 + k] = state[k];
+		}
+		int64_t p = s.parent[i];
+		if (p >= 0 && mode[p] == FREE) {
+			group_mass[p] += s.mass[i];
+			for (int k = 0; k < 6; k++) {
+				off[p * 6 + k] -= s.mass[i] * state[k];
+			}
+		}
+	}
+	if (store) {
+		std::fill(s.offset.begin(), s.offset.end(), 0.0);
+	}
+	for (int64_t p = 0; p < n; p++) {
+		if (mode[p] != FREE || group_mass[p] <= s.mass[p]) {
+			continue;
+		}
+		int64_t b = p * 3;
+		int64_t o = p * 6;
+		for (int k = 0; k < 6; k++) {
+			off[o + k] /= group_mass[p];
+		}
+		if (centres) {
+			for (int k = 0; k < 3; k++) {
+				positions[b + k] += off[o + k];
+				velocities[b + k] += off[o + 3 + k];
+			}
+		}
+		if (store) {
+			for (int k = 0; k < 6; k++) {
+				s.offset[o + k] = off[o + k];
+			}
+		}
+	}
 	placed.assign(n, 0);
 	for (int64_t i = 0; i < n; i++) {
-		if (s.mode[i] == RAILS) {
-			place_one(s, i, t, s.pos, s.vel);
+		if (mode[i] == RAILS) {
+			place_one(s, i, positions, velocities);
 		}
 	}
 }
 
-void GravityCore::place_one(GravityState &s, int64_t i, double t, std::vector<double> &positions, std::vector<double> &velocities) {
+void GravityCore::place_one(GravityState &s, int64_t i, std::vector<double> &positions, std::vector<double> &velocities) {
 	if (placed[i] == 1) {
 		return;
 	}
 	placed[i] = 1;
 	int64_t p = s.parent[i];
 	if (p >= 0 && s.mode[p] == RAILS) {
-		place_one(s, p, t, positions, velocities);
+		place_one(s, p, positions, velocities);
 	}
-	double state[6];
-	state_from_element_set(s.rail.data() + i * ES, t, state);
 	int64_t b = i * 3;
+	int64_t o = i * 6;
 	for (int k = 0; k < 3; k++) {
-		positions[b + k] = (p >= 0 ? positions[p * 3 + k] : 0.0) + state[k];
-		velocities[b + k] = (p >= 0 ? velocities[p * 3 + k] : 0.0) + state[k + 3];
+		positions[b + k] = (p >= 0 ? positions[p * 3 + k] : 0.0) + rel[o + k];
+		velocities[b + k] = (p >= 0 ? velocities[p * 3 + k] : 0.0) + rel[o + 3 + k];
 	}
 }
 
 // --- Collisions -------------------------------------------------------------
+
+bool GravityCore::rides_on(const GravityState &s, int64_t j, int64_t i) {
+	int64_t p = j;
+	while (p >= 0 && s.mode[p] == RAILS) {
+		p = s.parent[p];
+		if (p == i) {
+			return true;
+		}
+	}
+	return false;
+}
+
+double GravityCore::clearance(const GravityState &s, int64_t i, int64_t p) {
+	int64_t light = s.mass[i] < s.mass[p] ? i : p;
+	int64_t heavy = light == i ? p : i;
+	double tidal = 0.0;
+	if (s.mass[light] > 0.0 && s.mass[heavy] > s.mass[light]) {
+		tidal = s.radius[light] * std::pow(TIDAL_FACTOR / s.mass[light], 1.0 / 3.0) * std::pow(s.mass[heavy], 1.0 / 3.0);
+	}
+	return maxf(s.radius[i] + s.radius[p], tidal);
+}
 
 void GravityCore::sweep_bodies(GravityState &s, PackedInt32Array &collisions) {
 	int64_t n = s.n();
@@ -937,7 +1077,7 @@ void GravityCore::sweep_bodies(GravityState &s, PackedInt32Array &collisions) {
 				continue;
 			}
 			int32_t mj = s.mode[j];
-			if (mj == GHOST || mj == GONE || (mj == FREE && j < i)) {
+			if (mj == GHOST || mj == GONE || (mj == FREE && j < i) || (mj == RAILS && rides_on(s, j, i))) {
 				continue;
 			}
 			int64_t bj = j * 3;
@@ -1501,7 +1641,8 @@ bool GravityCore::maintain(GravityState &s) {
 				}
 				s.mode[i] = RAILS;
 				s.parent[i] = (int32_t)best;
-				if (s.rail[i * ES + 1] > 0.95 || s.rail[i * ES] <= 0.0) {
+				double e = s.rail[i * ES + 1];
+				if (e > 0.95 || s.rail[i * ES] <= 0.0 || s.rail[i * ES] * (1.0 - e) <= clearance(s, i, best)) {
 					s.mode[i] = FREE;
 				} else {
 					changed = true;

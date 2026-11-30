@@ -318,6 +318,23 @@ second), and come back to full integration when time slows down. A body
 sets another's step only if it has at least a thousandth of its mass, so
 a tiny moon on rails no longer forces its planet into minute-long steps.
 
+A planet with moons on rails moves with them as one: the kernel integrates
+their shared centre of mass (each member pulled by everything else,
+weighted by its mass) and places the planet and its moons around it, the
+planet keeping its offset in `NBodyState.offset`. The pair is then exactly
+the two-body solution, momentum is kept, and the planet steps at the pace
+of its own orbit, not its moon's month: before, one heavy fast moon (the
+Moon, Charon, or a generated planet's big moon with a 17-hour month) held
+every body in the system to steps of a few minutes. Measured on the cloud
+machine with the game's budget: two random systems with 30 moons went from
+0.51 and 0.25 to 1.0 simulated years per second at 1 year per second; at
+100 years per second the Solar System went from 3.1 to 20.9 and one random
+system from 0.64 to 98. A moon on rails is never checked for collisions
+with its own planet (its conic keeps it clear, and with long steps the
+straight line between two of its positions would cross the planet), so
+rails are only given to orbits that stay clear of the parent's surface
+and Roche limit; a plunging moon stays integrated and its fall is found.
+
 ### Smart time
 
 Light crosses the inner Solar System in minutes and the whole of it in
@@ -732,3 +749,4 @@ as a final release, each with `PixelSpaceSandbox-<version>-windows.zip`,
 | 25 | An aimed throw shows a countdown to its impact under the thrown body (owner's choice) | 2026-10 |
 | 26 | Milestone 3: real presets from the NASA Exoplanet Archive and Wikipedia; scenarios as presets plus changes through the simulation; a seeded generator writing preset data; limits on bodies (64) also for the Cosmos powers; system codes as the spec plus the player's change log, made again at the same moments | 2026-11 |
 | 27 | Effects: layered pixel recipes with light that adds up (stepped, dithered glows and halos); the big events play VfxSmith originals (MIT) recoloured along palette ramps and continued by our layers (owner's request after seeing the library) | 2026-11 |
+| 28 | A planet and its moons on rails are integrated as their shared centre of mass (the owner approved "each body at its own pace"; measuring showed a heavy fast moon was what held every body to tiny steps); rails only for orbits clear of the parent | 2026-11 |

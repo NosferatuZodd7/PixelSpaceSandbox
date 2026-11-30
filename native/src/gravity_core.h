@@ -27,7 +27,7 @@ struct GravityState {
 	bool pristine = false;
 	double rails_tau = 0.0;
 
-	std::vector<double> pos, vel, acc, mass, radius, hill, rail;
+	std::vector<double> pos, vel, acc, mass, radius, hill, rail, offset;
 	std::vector<int32_t> mode, parent;
 	std::vector<int32_t> delta_body, delta_front;
 	std::vector<double> delta_mass;
@@ -71,6 +71,10 @@ private:
 	// cube root, and radius * (TIDAL_FACTOR / mass)^(1/3) (0 when massless).
 	std::vector<double> final_mass, mass_root, tidal_scale;
 	std::vector<uint8_t> placed;
+	// Per rails body, its state around its parent at the time last placed;
+	// per body, its mass plus its direct moons on rails (when free); and its
+	// offset from that shared centre.
+	std::vector<double> rel, group_mass, off;
 	std::vector<int32_t> queue;
 	size_t queue_head = 0;
 	double queue_limit = 0.0;
@@ -95,9 +99,13 @@ private:
 	double body_forces(GravityState &s, double t);
 	void pull_at(const GravityState &s, double x, double y, double z, int64_t skip, bool soften, double vx, double vy,
 			double vz, double out[4]) const;
-	void place_rails(GravityState &s, double t);
-	void place_one(GravityState &s, int64_t i, double t, std::vector<double> &positions, std::vector<double> &velocities);
+	void pull_on_moon(const GravityState &s, int64_t c, int64_t head, bool soften, bool simple, double out[3]) const;
+	void place_rails(GravityState &s, double t, std::vector<double> &positions, std::vector<double> &velocities, bool centres,
+			bool store);
+	void place_one(GravityState &s, int64_t i, std::vector<double> &positions, std::vector<double> &velocities);
 
+	static bool rides_on(const GravityState &s, int64_t j, int64_t i);
+	static double clearance(const GravityState &s, int64_t i, int64_t p);
 	void sweep_bodies(GravityState &s, PackedInt32Array &collisions);
 	void prepare_tides(const GravityState &s);
 	double tidal_limit(int64_t i, int64_t j) const;

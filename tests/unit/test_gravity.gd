@@ -324,6 +324,124 @@ func test_a_tiny_moon_on_rails_does_not_shorten_its_planet_s_steps() -> void:
 		assert_true(step_days > 0.5, "%s: steps set by the Earth's year, not the moon's 6-hour orbit (%s days)" % [kernel_name, step_days])
 
 
+## The Sun, and an Earth with a Moon-like moon (1/81 of its mass) on rails
+## 0.00257 AU out; their shared centre on a circle 1 AU from the Sun.
+static func _earth_with_a_heavy_moon_on_rails() -> NBodyState:
+	var moon_mass: float = EARTH_MASS / 81.3
+	var pair: float = EARTH_MASS + moon_mass
+	var v_pair: float = sqrt(Units.G * (1.0 + pair))
+	var v_moon: float = sqrt(Units.G * pair / 0.00257)
+	var s: NBodyState = NBodyState.new()
+	s.add_body(0.0, 0.0, 0.0, 0.0, -v_pair * pair, 0.0, 1.0, Units.au_from_km(695700.0), Gravity.Mode.FREE, -1)
+	var earth_share: float = moon_mass / pair
+	s.add_body(1.0 - 0.00257 * earth_share, 0.0, 0.0, 0.0, v_pair - v_moon * earth_share, 0.0, EARTH_MASS, Units.au_from_km(6371.0), Gravity.Mode.FREE, -1)
+	var moon_share: float = EARTH_MASS / pair
+	var moon: int = s.add_body(1.0 + 0.00257 * moon_share, 0.0, 0.0, 0.0, v_pair + v_moon * moon_share, 0.0, moon_mass, 1.16e-5, Gravity.Mode.FREE, -1)
+	s.set_rails_from_state(moon, 1)
+	# The month (a dynamical time of 4.4 days) may ride rails, as when time runs fast.
+	s.rails_tau = 0.03
+	return s
+
+
+## A heavy moon on rails and its planet move as a pair: their shared centre
+## follows the planet's orbit, the planet circles that centre, and the
+## planet steps at the pace of its year, not of the moon's month.
+func test_a_heavy_moon_on_rails_and_its_planet_move_as_a_pair() -> void:
+	for kernel_name: String in _kernels():
+		var kernel: Object = _kernels()[kernel_name]
+		var s: NBodyState = _earth_with_a_heavy_moon_on_rails()
+		var other: NBodyState = s.copy()
+		_advance(kernel, s, 1.0)
+		assert_eq(s.mode[2], Gravity.Mode.RAILS, "%s: the moon rides rails" % kernel_name)
+		var step_days: float = Gravity.step_size(s.level) * Units.YEAR_DAYS
+		assert_true(step_days > 0.5, "%s: steps set by the year, not the month (%s days)" % [kernel_name, step_days])
+		var pair: float = s.mass[1] + s.mass[2]
+		var centre: Vector3 = Vector3(
+			s.pos[3] * s.mass[1] + s.pos[6] * s.mass[2], s.pos[4] * s.mass[1] + s.pos[7] * s.mass[2], s.pos[5] * s.mass[1] + s.pos[8] * s.mass[2]
+		) / pair
+		var sun: Vector3 = Vector3(s.pos[0], s.pos[1], s.pos[2])
+		assert_almost_eq((centre - sun).length(), 1.0, 1e-5, "%s: the pair's centre stays on its 1 AU circle" % kernel_name)
+		assert_almost_eq(_distance(s, 1, 2), 0.00257, 1e-7, "%s: the moon stays 0.00257 AU from the planet" % kernel_name)
+		var momentum: Vector3 = Vector3.ZERO
+		for i: int in 3:
+			momentum += Vector3(s.vel[i * 3], s.vel[i * 3 + 1], s.vel[i * 3 + 2]) * s.mass[i]
+		assert_true(momentum.length() < 1e-12, "%s: momentum kept (%s)" % [kernel_name, momentum.length()])
+		# However the frames fall, the same future.
+		var t: float = 0.0
+		var frame: int = 0
+		while t < 1.0:
+			t = minf(1.0, t + 0.003 + 0.011 * (frame % 5))
+			_advance(kernel, other, t)
+			frame += 1
+		for field: StringName in [&"pos", &"vel", &"acc"]:
+			assert_true(s.get(field) == other.get(field), "%s: %s identical however the frames fall" % [kernel_name, field])
+
+
+## A Saturn with Mimas-like moons (about a day round) on rails, stepping
+## weeks at a time: between two steps a moon goes round dozens of times and
+## a half, and the straight line between where it was and where it is
+## crosses the planet. A moon on rails never meets its planet.
+func test_a_planet_never_meets_its_own_moon_on_rails() -> void:
+	for kernel_name: String in _kernels():
+		var kernel: Object = _kernels()[kernel_name]
+		var s: NBodyState = NBodyState.new()
+		var planet_mass: float = 2.858e-4
+		var v: float = sqrt(Units.G * (1.0 + planet_mass) / 9.5)
+		s.add_body(0.0, 0.0, 0.0, 0.0, -v * planet_mass, 0.0, 1.0, Units.au_from_km(695700.0), Gravity.Mode.FREE, -1)
+		s.add_body(9.5, 0.0, 0.0, 0.0, v, 0.0, planet_mass, Units.au_from_km(58232.0), Gravity.Mode.FREE, -1)
+		# Steps of 1/16 year (set by Saturn's orbit); five moons go round a
+		# whole number of times and a half in each.
+		var step: float = 0.0625
+		for k: int in 5:
+			var period: float = step / (20.5 + k)
+			var r: float = pow(Units.G * planet_mass * pow(period / TAU, 2.0), 1.0 / 3.0)
+			var moon: int = s.add_body(
+				9.5 + r, 0.0, 0.0, 0.0, v + sqrt(Units.G * planet_mass / r), 0.0, 2e-11, Units.au_from_km(198.0), Gravity.Mode.FREE, -1
+			)
+			s.set_rails_from_state(moon, 1)
+		s.rails_tau = 1.0
+		var collisions: int = 0
+		while s.time < 5.0:
+			var result: Dictionary = _advance(kernel, s, 5.0)
+			collisions += (result["collisions"] as PackedInt32Array).size()
+		assert_eq(Gravity.step_size(s.level), step, "%s: steps of 1/16 year" % kernel_name)
+		assert_eq(collisions, 0, "%s: no collision with its own moons" % kernel_name)
+		for moon: int in range(2, 7):
+			assert_eq(s.mode[moon], Gravity.Mode.RAILS, "%s: moon %d still rides rails" % [kernel_name, moon])
+
+
+## A moon whose orbit dips inside its planet (or inside its Roche limit)
+## does not ride rails, so its fall is still found.
+func test_a_moon_on_a_plunging_orbit_does_not_ride_rails() -> void:
+	for kernel_name: String in _kernels():
+		var kernel: Object = _kernels()[kernel_name]
+		var s: NBodyState = _sun_and_earth()
+		# Apoapsis 0.0005 AU out; periapsis 0.00003 AU (4,500 km), inside the Earth.
+		var apo: float = 0.0005
+		var peri: float = 0.00003
+		var a: float = 0.5 * (apo + peri)
+		var speed: float = sqrt(Units.G * EARTH_MASS * (2.0 / apo - 1.0 / a))
+		var moon: int = s.add_body(1.0 + apo, 0.0, 0.0, 0.0, s.vel[4] + speed, 0.0, EARTH_MASS * 1e-6, 1e-7, Gravity.Mode.FREE, -1)
+		s.rails_tau = 1.0
+		var result: Dictionary = _advance(kernel, s, 0.05)
+		assert_ne(s.mode[moon], Gravity.Mode.RAILS, "%s: it stays integrated" % kernel_name)
+		assert_false((result["collisions"] as PackedInt32Array).is_empty(), "%s: and strikes the Earth" % kernel_name)
+
+
+func test_kernels_agree_on_a_moon_on_rails() -> void:
+	var kernels: Dictionary[String, Object] = _kernels()
+	if not kernels.has("native"):
+		return
+	var a: NBodyState = _earth_with_a_heavy_moon_on_rails()
+	var b: NBodyState = a.copy()
+	_advance(kernels["script"], a, 2.0)
+	_advance(kernels["native"], b, 2.0)
+	assert_eq(a.time, b.time, "same steps")
+	for k: int in a.pos.size():
+		assert_eq(a.pos[k], b.pos[k], "body coordinate %d" % k)
+		assert_eq(a.vel[k], b.vel[k], "body velocity %d" % k)
+
+
 func test_bodies_on_a_collision_course_are_reported() -> void:
 	for kernel_name: String in _kernels():
 		var kernel: Object = _kernels()[kernel_name]

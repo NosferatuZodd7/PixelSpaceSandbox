@@ -15,7 +15,7 @@ extends RefCounted
 
 ## The array fields, in the order saves and snapshots store them.
 const ARRAY_FIELDS: Array[StringName] = [
-	&"pos", &"vel", &"acc", &"mass", &"radius", &"mode", &"parent", &"hill", &"rail",
+	&"pos", &"vel", &"acc", &"mass", &"radius", &"mode", &"parent", &"hill", &"rail", &"offset",
 	&"delta_body", &"delta_front", &"delta_mass", &"light_base", &"light_body", &"light_front", &"light_change",
 	&"front_origin", &"front_time", &"front_speed",
 	&"p_mode", &"p_primary", &"p_level", &"p_kind", &"p_elem", &"p_pos", &"p_vel", &"p_acc",
@@ -61,6 +61,12 @@ var parent: PackedInt32Array = []
 var hill: PackedFloat64Array = []
 ## Rails: Kepler element set around the parent (Gravity.ELEMENT_SIZE per body).
 var rail: PackedFloat64Array = []
+## A free body with moons on rails moves with them around their shared
+## centre of mass, which is what the kernel integrates (acc is that centre's
+## acceleration): where the body is relative to that centre, as dx, dy, dz,
+## dvx, dvy, dvz (6 numbers per body; zeros for every other body). Kept by
+## the kernel.
+var offset: PackedFloat64Array = []
 
 # Mass changes still travelling: receivers inside the front feel mass + delta.
 var delta_body: PackedInt32Array = []
@@ -132,6 +138,7 @@ func add_body(
 	var empty: PackedFloat64Array = PackedFloat64Array()
 	empty.resize(Gravity.ELEMENT_SIZE)
 	rail.append_array(empty)
+	offset.append_array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 	acc_valid = false
 	return mass.size() - 1
 

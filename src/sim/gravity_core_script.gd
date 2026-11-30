@@ -10,6 +10,11 @@ extends RefCounted
 ## however the frames fall. Everything that changes the motion (parents,
 ## Hill spheres, rails, waking particles) happens at moments the state
 ## decides, never at frame boundaries.
+##
+## A free body with moons on rails moves with them as one: the kernel
+## integrates their shared centre of mass (pulled by everything else, each
+## member weighted by its mass) and puts the body and its moons around it,
+## so a heavy moon's month does not set its planet's steps.
 
 const RAILS: int = Gravity.Mode.RAILS
 const FREE: int = Gravity.Mode.FREE
@@ -46,6 +51,12 @@ var _final_mass: PackedFloat64Array = []
 var _mass_root: PackedFloat64Array = []
 var _tidal_scale: PackedFloat64Array = []
 var _placed: PackedByteArray = []
+## Per rails body, its state around its parent at the time last placed
+## (6 numbers); per body, its mass plus its direct moons on rails (when it
+## is free); and per body, its offset from that shared centre (6 numbers).
+var _rel: PackedFloat64Array = []
+var _group_mass: PackedFloat64Array = []
+var _off: PackedFloat64Array = []
 var _queue: Array[int] = []
 var _queue_head: int = 0
 var _queue_limit: float = 0.0
@@ -109,19 +120,18 @@ func preview(s: NBodyState, t: float) -> void:
 		var half: float = 0.5 * delta * delta
 		for i: int in n:
 			var b: int = i * 3
+			var o: int = i * 6
 			if s.mode[i] == FREE or s.mode[i] == GHOST:
 				for k: int in 3:
-					view[b + k] = s.pos[b + k] + s.vel[b + k] * delta + s.acc[b + k] * half
-					view_vel[b + k] = s.vel[b + k] + s.acc[b + k] * delta
+					var x0: float = s.pos[b + k] - s.offset[o + k]
+					var v0: float = s.vel[b + k] - s.offset[o + 3 + k]
+					view[b + k] = x0 + v0 * delta + s.acc[b + k] * half
+					view_vel[b + k] = v0 + s.acc[b + k] * delta
 			elif s.mode[i] == GONE:
 				for k: int in 3:
 					view[b + k] = s.pos[b + k]
 					view_vel[b + k] = s.vel[b + k]
-		_placed.resize(n)
-		_placed.fill(0)
-		for i: int in n:
-			if s.mode[i] == RAILS:
-				_place_one(s, i, t, view, view_vel)
+		_place_rails(s, t, view, view_vel, true, false)
 	var elements: PackedFloat64Array = s.p_elem
 	for p: int in count:
 		var b: int = p * 3
@@ -240,6 +250,9 @@ func _prepare(s: NBodyState) -> void:
 	if s.hill.size() != n:
 		s.hill.resize(n)
 		s.hill.fill(INF)
+	if s.offset.size() != n * 6:
+		s.offset.resize(n * 6)
+		s.offset.fill(0.0)
 	if s.p_next.size() != s.p_mode.size():
 		var old: int = s.p_next.size()
 		s.p_next.resize(s.p_mode.size())
@@ -258,7 +271,7 @@ func _prepare(s: NBodyState) -> void:
 
 
 func _refresh_accelerations(s: NBodyState) -> void:
-	_place_rails(s, s.time)
+	_place_rails(s, s.time, s.pos, s.vel, false, true)
 	var tau: float = _body_forces(s, s.time)
 	var n3: int = s.mass.size() * 3
 	for k: int in n3:
@@ -274,17 +287,21 @@ func _step(
 	var vel: PackedFloat64Array = s.vel
 	var acc: PackedFloat64Array = s.acc
 	var mode: PackedInt32Array = s.mode
+	var offset: PackedFloat64Array = s.offset
 	_prev = pos.duplicate()
 	var half: float = 0.5 * h * h
+	# Free bodies (the centres they share with their moons on rails) drift.
 	for i: int in n:
 		var m: int = mode[i]
 		if m == FREE or m == GHOST:
 			var b: int = i * 3
-			pos[b] += vel[b] * h + acc[b] * half
-			pos[b + 1] += vel[b + 1] * h + acc[b + 1] * half
-			pos[b + 2] += vel[b + 2] * h + acc[b + 2] * half
+			var o: int = i * 6
+			for k: int in 3:
+				var v0: float = vel[b + k] - offset[o + 3 + k]
+				pos[b + k] = (pos[b + k] - offset[o + k]) + (v0 * h + acc[b + k] * half)
+				vel[b + k] = v0
 	var t1: float = s.time + h
-	_place_rails(s, t1)
+	_place_rails(s, t1, pos, vel, true, true)
 	var tau: float = _body_forces(s, t1)
 	var half_h: float = 0.5 * h
 	for i: int in n:
@@ -294,6 +311,11 @@ func _step(
 			for k: int in 3:
 				vel[b + k] += (acc[b + k] + _new_acc[b + k]) * half_h
 				acc[b + k] = _new_acc[b + k]
+	# Moons on rails take their parents' new velocities.
+	_placed.fill(0)
+	for i: int in n:
+		if mode[i] == RAILS:
+			_place_one(s, i, pos, vel)
 	s.time = t1
 	s.step_count += 1
 	if s.collisions_enabled:
@@ -393,6 +415,9 @@ func _felt_mass(s: NBodyState, j: int, mask: int) -> float:
 
 ## Accelerations of free bodies and ghosts at time t into _new_acc (rails
 ## already placed); returns the shortest dynamical time among free bodies.
+## A free body with moons on rails gets the acceleration of their shared
+## centre: the pulls of everything else on each of them, weighted by mass;
+## its moons do not set its step.
 func _body_forces(s: NBodyState, t: float) -> float:
 	var n: int = s.mass.size()
 	_new_acc.resize(n * 3)
@@ -415,6 +440,7 @@ func _body_forces(s: NBodyState, t: float) -> float:
 		var xi: float = pos[bi]
 		var yi: float = pos[bi + 1]
 		var zi: float = pos[bi + 2]
+		var head: bool = mi == FREE and _group_mass[i] > mass[i]
 		var mask: int = 0 if simple else _mask_at(s, xi, yi, zi)
 		var ax: float = 0.0
 		var ay: float = 0.0
@@ -423,7 +449,7 @@ func _body_forces(s: NBodyState, t: float) -> float:
 			if j == i:
 				continue
 			var mj: int = mode[j]
-			if mj == GONE or (mi == GHOST and mj == GHOST):
+			if mj == GONE or (mi == GHOST and mj == GHOST) or (head and mj == RAILS and s.parent[j] == i):
 				continue
 			var m: float = mass[j] if simple else _felt_mass(s, j, mask)
 			if m == 0.0:
@@ -451,10 +477,62 @@ func _body_forces(s: NBodyState, t: float) -> float:
 				var v2: float = dvx * dvx + dvy * dvy + dvz * dvz
 				if v2 > 0.0 and r2 / v2 < tau2:
 					tau2 = r2 / v2
+		if head:
+			ax *= mass[i]
+			ay *= mass[i]
+			az *= mass[i]
+			for c: int in n:
+				if mode[c] != RAILS or s.parent[c] != i or mass[c] == 0.0:
+					continue
+				var pull: PackedFloat64Array = _pull_on_moon(s, c, i, soften, simple)
+				ax += mass[c] * pull[0]
+				ay += mass[c] * pull[1]
+				az += mass[c] * pull[2]
+			ax /= _group_mass[i]
+			ay /= _group_mass[i]
+			az /= _group_mass[i]
 		_new_acc[bi] = ax
 		_new_acc[bi + 1] = ay
 		_new_acc[bi + 2] = az
 	return sqrt(tau2)
+
+
+## The pull on moon c (on rails around head) from every body outside the
+## pair it shares with head.
+func _pull_on_moon(s: NBodyState, c: int, head: int, soften: bool, simple: bool) -> PackedFloat64Array:
+	var n: int = s.mass.size()
+	var pos: PackedFloat64Array = s.pos
+	var mode: PackedInt32Array = s.mode
+	var g: float = Units.G * s.g_scale
+	var bc: int = c * 3
+	var xc: float = pos[bc]
+	var yc: float = pos[bc + 1]
+	var zc: float = pos[bc + 2]
+	var mask: int = 0 if simple else _mask_at(s, xc, yc, zc)
+	var ax: float = 0.0
+	var ay: float = 0.0
+	var az: float = 0.0
+	for j: int in n:
+		var mj: int = mode[j]
+		if j == c or j == head or mj == GONE or (mj == RAILS and s.parent[j] == head):
+			continue
+		var m: float = s.mass[j] if simple else _felt_mass(s, j, mask)
+		if m == 0.0:
+			continue
+		var bj: int = j * 3
+		var dx: float = pos[bj] - xc
+		var dy: float = pos[bj + 1] - yc
+		var dz: float = pos[bj + 2] - zc
+		var r2: float = dx * dx + dy * dy + dz * dz
+		if soften:
+			var soft: float = s.radius[c] + s.radius[j]
+			r2 += soft * soft
+		var r: float = sqrt(r2)
+		var f: float = g * m / (r2 * r)
+		ax += f * dx
+		ay += f * dy
+		az += f * dz
+	return PackedFloat64Array([ax, ay, az])
 
 
 ## The pull at a point from every body (ghosts and travelling changes
@@ -504,28 +582,68 @@ func _pull_at(
 	return PackedFloat64Array([ax, ay, az, sqrt(tau2)])
 
 
-func _place_rails(s: NBodyState, t: float) -> void:
+## Places every rails body at time t on its conic around its parent, in
+## the given arrays. A free body with moons on rails sits off the centre it
+## shares with them: when centres is true the arrays hold that centre for
+## it, and it is first moved to where it is around it. With store, its
+## offset from the centre is kept in s.offset (zeros for other bodies).
+func _place_rails(
+	s: NBodyState, t: float, positions: PackedFloat64Array, velocities: PackedFloat64Array, centres: bool, store: bool
+) -> void:
 	var n: int = s.mass.size()
+	var mode: PackedInt32Array = s.mode
+	_rel.resize(n * 6)
+	_group_mass = s.mass.duplicate()
+	_off.resize(n * 6)
+	_off.fill(0.0)
+	for i: int in n:
+		if mode[i] != RAILS:
+			continue
+		var state: PackedFloat64Array = Kepler.state_from_element_set(s.rail, i * ES, t)
+		for k: int in 6:
+			_rel[i * 6 + k] = state[k]
+		var p: int = s.parent[i]
+		if p >= 0 and mode[p] == FREE:
+			_group_mass[p] += s.mass[i]
+			for k: int in 6:
+				_off[p * 6 + k] -= s.mass[i] * state[k]
+	if store:
+		s.offset.fill(0.0)
+	for p: int in n:
+		if mode[p] != FREE or _group_mass[p] <= s.mass[p]:
+			continue
+		var b: int = p * 3
+		var o: int = p * 6
+		for k: int in 6:
+			_off[o + k] /= _group_mass[p]
+		if centres:
+			for k: int in 3:
+				positions[b + k] += _off[o + k]
+				velocities[b + k] += _off[o + 3 + k]
+		if store:
+			for k: int in 6:
+				s.offset[o + k] = _off[o + k]
 	_placed.resize(n)
 	_placed.fill(0)
 	for i: int in n:
-		if s.mode[i] == RAILS:
-			_place_one(s, i, t, s.pos, s.vel)
+		if mode[i] == RAILS:
+			_place_one(s, i, positions, velocities)
 
 
-## Puts a rails body where its conic says at time t, after its parent.
-func _place_one(s: NBodyState, i: int, t: float, positions: PackedFloat64Array, velocities: PackedFloat64Array) -> void:
+## Puts a rails body where its conic (as last worked out by _place_rails)
+## says, after its parent.
+func _place_one(s: NBodyState, i: int, positions: PackedFloat64Array, velocities: PackedFloat64Array) -> void:
 	if _placed[i] == 1:
 		return
 	_placed[i] = 1
 	var p: int = s.parent[i]
 	if p >= 0 and s.mode[p] == RAILS:
-		_place_one(s, p, t, positions, velocities)
-	var state: PackedFloat64Array = Kepler.state_from_element_set(s.rail, i * ES, t)
+		_place_one(s, p, positions, velocities)
 	var b: int = i * 3
+	var o: int = i * 6
 	for k: int in 3:
-		positions[b + k] = (positions[p * 3 + k] if p >= 0 else 0.0) + state[k]
-		velocities[b + k] = (velocities[p * 3 + k] if p >= 0 else 0.0) + state[k + 3]
+		positions[b + k] = (positions[p * 3 + k] if p >= 0 else 0.0) + _rel[o + k]
+		velocities[b + k] = (velocities[p * 3 + k] if p >= 0 else 0.0) + _rel[o + 3 + k]
 
 
 # --- Collisions --------------------------------------------------------------
@@ -562,7 +680,7 @@ func _sweep_bodies(s: NBodyState, collisions: PackedInt32Array) -> void:
 			if j == i or hit[j] == 1:
 				continue
 			var mj: int = s.mode[j]
-			if mj == GHOST or mj == GONE or (mj == FREE and j < i):
+			if mj == GHOST or mj == GONE or (mj == FREE and j < i) or (mj == RAILS and _rides_on(s, j, i)):
 				continue
 			var bj: int = j * 3
 			var reach: float = maxf(s.radius[i] + s.radius[j], _tidal_limit(i, j))
@@ -585,6 +703,29 @@ func _sweep_bodies(s: NBodyState, collisions: PackedInt32Array) -> void:
 				hit[i] = 1
 				hit[j] = 1
 				break
+
+
+## Whether body j rides rails around body i (or around a moon of i on
+## rails): its conic keeps it clear of i, so the two never meet, however far
+## it goes round between two steps.
+static func _rides_on(s: NBodyState, j: int, i: int) -> bool:
+	var p: int = j
+	while p >= 0 and s.mode[p] == RAILS:
+		p = s.parent[p]
+		if p == i:
+			return true
+	return false
+
+
+## How near body i may come to body p: their radii, or the Roche limit of
+## the lighter (as _tidal_limit works it out).
+static func _clearance(s: NBodyState, i: int, p: int) -> float:
+	var light: int = i if s.mass[i] < s.mass[p] else p
+	var heavy: int = p if light == i else i
+	var tidal: float = 0.0
+	if s.mass[light] > 0.0 and s.mass[heavy] > s.mass[light]:
+		tidal = s.radius[light] * pow(Gravity.TIDAL_FACTOR / s.mass[light], 1.0 / 3.0) * pow(s.mass[heavy], 1.0 / 3.0)
+	return maxf(s.radius[i] + s.radius[p], tidal)
 
 
 ## Works out, once per advance, what Roche limits need: the masses every
@@ -1069,8 +1210,10 @@ func _maintain(s: NBodyState) -> bool:
 			and _orbit_tau(s, i, best) < 0.8 * s.rails_tau and not _disturbed(s, i, best)
 		):
 			if s.set_rails_from_state(i, best):
+				# Only orbits that stay clear of the parent: a plunging one is
+				# integrated, so its fall is found.
 				var e: float = s.rail[i * ES + 1]
-				if e > 0.95 or s.rail[i * ES] <= 0.0:
+				if e > 0.95 or s.rail[i * ES] <= 0.0 or s.rail[i * ES] * (1.0 - e) <= _clearance(s, i, best):
 					s.mode[i] = FREE
 				else:
 					changed = true
