@@ -64,6 +64,11 @@ func setup(body: CelestialBody, body_index: int, map_seed: int) -> void:
 	_disc.shader = DISC_SHADER
 	_disc.set_shader_parameter(&"night_color", Palette.color(&"void"))
 	_disc.set_shader_parameter(&"lit", not body.is_star() and body.kind != CelestialBody.Kind.BLACK_HOLE)
+	# Seen from above the orbits, turning about its own pole.
+	var frame: PackedFloat64Array = KeplerOrbit.equator_frame(body.pole_ra_deg, body.pole_dec_deg)
+	_disc.set_shader_parameter(&"axis_x", Vector3(frame[0], frame[1], frame[2]))
+	_disc.set_shader_parameter(&"axis_y", Vector3(frame[3], frame[4], frame[5]))
+	_disc.set_shader_parameter(&"pole", Vector3(frame[6], frame[7], frame[8]))
 	material = _disc
 	if body.is_star():
 		_glow = _ring_node(Palette.color(star_color_id(body.temperature)), true)

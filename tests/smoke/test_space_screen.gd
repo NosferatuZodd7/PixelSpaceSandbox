@@ -121,6 +121,23 @@ func test_planets_keep_spinning_when_time_runs_fast() -> void:
 	assert_ne(after, before, "the Earth still turns (not frozen) at one year per second")
 
 
+## The view looks down on the planets' orbits, so each disc is drawn seen
+## from above, turning about its own pole: the Earth shows its north pole
+## near the middle (tilted 23.4°), Uranus, lying on its side, its pole near
+## its edge (the IAU's north pole, 82.2° from the orbit's axis; it turns
+## backwards about it). (The discs were drawn as seen from the side, so a
+## pole faced the Sun whenever it was above or below a planet on screen.)
+func test_planets_are_seen_from_above_their_orbits() -> void:
+	var expected: Dictionary[StringName, float] = {&"earth": cos(deg_to_rad(23.44)), &"uranus": cos(deg_to_rad(180.0 - 97.77))}
+	for id: StringName in expected:
+		var material_: ShaderMaterial = _view.sprite(_index(id)).material as ShaderMaterial
+		var pole: Vector3 = material_.get_shader_parameter(&"pole")
+		var axis_x: Vector3 = material_.get_shader_parameter(&"axis_x")
+		var axis_y: Vector3 = material_.get_shader_parameter(&"axis_y")
+		assert_almost_eq(pole.z, expected[id], 0.02, "%s: its pole leans from the view's axis by its tilt" % id)
+		assert_almost_eq(axis_x.cross(axis_y).dot(pole), 1.0, 1e-4, "%s: its equator turns about its pole" % id)
+
+
 func test_the_counter_says_when_the_game_cannot_keep_up() -> void:
 	var simulation: Simulation = _simulation()
 	simulation.leave_pristine()

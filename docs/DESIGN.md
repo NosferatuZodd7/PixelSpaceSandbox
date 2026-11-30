@@ -214,7 +214,12 @@ creates fronts when the player changes the system:
   planet's disc.
 - `BodySprite`: one shader (`planet_disc.gdshader`) wraps a small surface map
   on a sphere, spins it, and lights it from the star with a dithered
-  terminator. Maps come from `data/body_looks.json` (styles and palette
+  terminator. The sphere is seen as the camera sees it, from above the
+  orbits, turning about the body's own pole (IAU directions in the presets):
+  the Earth shows its north pole near the middle, leaning away from the Sun
+  in December and towards it in June. (Until 2026-11 it was drawn as seen
+  from the side, so a pole faced the Sun whenever the Sun was above or below
+  a planet on screen: the owner's report.) Maps come from `data/body_looks.json` (styles and palette
   colours) until milestone 5 brings real planet maps. Stars get a dithered
   glow; rings are dithered ellipses in the planet's equator plane, the far
   half behind the disc.
