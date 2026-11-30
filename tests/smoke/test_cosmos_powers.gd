@@ -523,3 +523,23 @@ func test_a_drag_cut_short_by_the_menu_does_not_stick() -> void:
 	tree.root.push_input(motion)
 	await wait_frames(1)
 	assert_eq(_view.camera.center_x, x, "moving the mouse with no button held does not pan")
+
+
+## Bodies can be added only up to the limit (data/new_system.json): past it
+## a place power says so and adds nothing.
+func test_bodies_cannot_be_added_past_the_limit() -> void:
+	var simulation: Simulation = _simulation()
+	var limit: int = int(NewSystem.limits()["bodies"])
+	await _choose("moon")
+	var at: Vector2 = _empty_point()
+	_click(at)
+	await wait_frames(1)
+	assert_eq(simulation.system.size(), 34, "below the limit, a body is added")
+	while simulation.system.size() < limit:
+		var moon: CelestialBody = PowerCatalog.make_body(_toolbar.current_power(), simulation.system)
+		simulation.place_body(moon, 3.0 + simulation.system.size(), 0.0, 0.0, 0.0, 1.0, 0.0, "FRONT_PLACED")
+	_click(at)
+	await wait_frames(1)
+	assert_eq(simulation.system.size(), limit, "no more than %d bodies" % limit)
+	var feed: NotificationFeed = _screen.get_node("UI/Root/Notifications")
+	assert_true(feed.texts().size() > 0 and feed.texts()[-1].contains(str(limit)), "the player is told: %s" % feed.texts())

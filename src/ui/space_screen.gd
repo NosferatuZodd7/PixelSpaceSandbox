@@ -15,6 +15,11 @@ var simulation: Simulation
 var start_time: float = NAN
 ## The system to start with (see NewSystem); the Solar System by default.
 var system_spec: Dictionary = {"preset": "solar_system"}
+
+## Where this game started, for its system code: the spec (never a code) and
+## the moment (years).
+var _start_spec: Dictionary = {}
+var _start_time: float = 0.0
 ## The settings the pause menu edits. Defaults to the App's.
 var settings: GameSettings
 ## Smart time: following the newest front, with time running so it crosses
@@ -50,15 +55,22 @@ func _ready() -> void:
 	var errors: PackedStringArray = loaded["errors"]
 	for message: String in errors:
 		push_error("New system: %s" % message)
-	var t: float = start_time
+	var t: float = float(loaded.get("start", start_time))
 	if is_nan(t):
 		t = Units.years_from_unix(Time.get_unix_time_from_system())
+	_start_spec = loaded["spec"]
+	_start_time = t
 	simulation = Simulation.new(loaded["system"], SimClock.load_default(t))
 	# A scenario's changes are where it starts, not something to undo.
 	for message: String in NewSystem.apply_changes(simulation, loaded["changes"]):
 		push_error("New system: %s" % message)
+	simulation.change_log.clear()
 	if not str(loaded["speed"]).is_empty():
 		simulation.clock.use_preset(loaded["speed"])
+	# A code's changes are made again, each at its moment.
+	var replayed: String = SystemCode.replay(simulation, loaded.get("replay", []))
+	if not replayed.is_empty():
+		push_error("New system: %s" % tr(replayed))
 	simulation.timeline = Timeline.new()
 	_view.setup(simulation)
 	_view.selection_changed.connect(_on_selection_changed)
@@ -75,6 +87,7 @@ func _ready() -> void:
 		_view.follow(body))
 	_toolbar.power_changed.connect(_powers.set_power)
 	_powers.cancelled.connect(_toolbar.cancel_power)
+	_powers.refused.connect(func(text: String) -> void: _notifications.push(text, -1))
 	_counter.clock = simulation.clock
 	_counter.simulation = simulation
 	_counter.refresh()
@@ -85,6 +98,9 @@ func _ready() -> void:
 	_pause_menu.resume_requested.connect(close_menu)
 	_pause_menu.settings_requested.connect(_open_settings)
 	_pause_menu.title_requested.connect(func() -> void: get_tree().change_scene_to_file(TITLE_SCENE))
+	_pause_menu.copy_requested.connect(func() -> void:
+		DisplayServer.clipboard_set(system_code())
+		_notifications.push(tr("NOTE_CODE_COPIED"), -1))
 	_settings_panel.closed.connect(func() -> void: _pause_menu.open())
 
 
@@ -195,6 +211,11 @@ func _steer_time(delta: float) -> void:
 
 func is_menu_open() -> bool:
 	return _menu_open
+
+
+## The code that makes this game's system again, with the player's changes.
+func system_code() -> String:
+	return SystemCode.encode(_start_spec, _start_time, simulation.change_log)
 
 
 func open_menu() -> void:

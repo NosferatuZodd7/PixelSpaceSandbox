@@ -1,7 +1,7 @@
 keys,en,pt_PT
 LANGUAGE_NAME,English,Português
 TITLE_TAGLINE,A universe sandbox in pixel art,"Um universo para brincar, em pixel art"
-MILESTONE_LABEL,Milestone 2 · gravity sandbox,Marco 2 · caixa de areia gravitacional
+MILESTONE_LABEL,Milestone 3 · new systems,Marco 3 · novos sistemas
 MENU_NEW_SYSTEM,New system,Novo sistema
 MENU_SETTINGS,Settings,Definições
 MENU_QUIT,Quit,Sair
@@ -292,3 +292,35 @@ SCENARIO_SUN_VANISHES_ABOUT,"The Sun is gone, yet the Earth keeps going round wh
 FRONT_CHANGED,%s changed,%s mudou
 NEW_SYSTEM_TAB_REAL,Real systems,Sistemas reais
 NEW_SYSTEM_TAB_WHAT_IF,What if?,E se?
+NEW_SYSTEM_TAB_RANDOM,Random,Aleatório
+GEN_SEED,Seed,Semente
+GEN_NEW_SEED,New,Nova
+GEN_STARS,Stars,Estrelas
+GEN_PLANETS,Planets,Planetas
+GEN_MOONS,Moons,Luas
+GEN_COMETS,Comets,Cometas
+GEN_INNER_BELT,Asteroid belt,Asteroides
+GEN_KUIPER_BELT,Kuiper belt,Cintura de Kuiper
+GEN_OORT_CLOUD,Oort cloud,Nuvem de Oort
+GEN_HABITABLE,Habitable planet,Planeta habitável
+GEN_RANDOM,random,aleatório
+GEN_YES,yes,sim
+GEN_NO,no,não
+GEN_LOAD,Load %s,Carga %s
+NEW_WARN_LIMIT,more than the limits allow: brought down to them,mais do que os limites deixam: ficou nos limites
+NEW_WARN_FEWER_PLANETS,fewer planets fit on stable orbits,cabem menos planetas em órbitas estáveis
+NEW_WARN_FEWER_MOONS,fewer moons fit,cabem menos luas
+NEW_WARN_NO_MOONS,no planets for moons,não há planetas para luas
+NEW_WARN_NO_HABITABLE,no stable room in the habitable zone,não há lugar estável na zona habitável
+NEW_WARN_NO_BELT,no room for a belt,não há lugar para uma cintura
+NEW_WARN_BODY_LIMIT,the body limit is reached,chegou-se ao limite de corpos
+NEW_WARN_PARTICLE_LIMIT,too many small bodies,demasiados corpos pequenos
+POWER_BODY_LIMIT,No more bodies: the limit is %s,Não cabem mais corpos: o limite é %s
+NEW_SYSTEM_TAB_CODE,Code,Código
+CODE_HINT,"Paste a system code someone shared: it makes their system again, with every change they made.","Cola um código de sistema que alguém partilhou: refaz o sistema dessa pessoa, com todas as mudanças que fez."
+CODE_PASTE,Paste,Colar
+CODE_READY,"%s, with %s changes","%s, com %s mudanças"
+CODE_ERROR_NOT_A_CODE,This is not a system code (they start with PSS1-).,Isto não é um código de sistema (começam por PSS1-).
+CODE_ERROR_BROKEN,This code is broken or incomplete: copy it again.,Este código está estragado ou incompleto: copia-o outra vez.
+MENU_COPY_CODE,Copy code,Copiar código
+NOTE_CODE_COPIED,System code copied: paste it to share this system,Código do sistema copiado: cola-o para partilhar este sistema

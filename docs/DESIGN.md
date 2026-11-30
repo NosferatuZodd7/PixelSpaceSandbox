@@ -562,6 +562,40 @@ spec (`SpaceScreen.system_spec`) and changes to it.
   mass, size, light, kind and look change in place; the view redraws a body
   whose object was replaced). A scenario may set the starting time speed
   and view. Its changes are not timeline marks: they are where it starts.
+- **Random** (`SystemGenerator`): a seed and the player's requirements
+  (stars, planets, moons, comets, asteroid belt, Kuiper belt, Oort cloud, a
+  planet in the habitable zone; anything unset at random) give preset data
+  that `PresetLoader` reads, so the same seed and settings always give the
+  same system. Star masses by class with real shares (seven in ten are red
+  dwarfs), radius, light and temperature from the main-sequence relations;
+  a second star either close (planets circle both) or far (planets stay
+  within a fifth of its distance), a third star far from the pair (ten
+  times as far at least), a fourth paired with the third. Planets grow
+  outwards from an anchor (the habitable zone's middle when asked) at
+  period ratios 1.35–2.2 and at least ten mutual Hill radii; rocky inside
+  the snow line (2.7 √L AU), giants or ice giants outside, at most 0.3% of
+  their star's mass; some giants get Saturn-like rings. Moons sit between
+  three planet radii and a third of the Hill sphere. Whatever cannot be
+  made is said (`NEW_WARN_*`), never left out silently.
+- **Limits** (`data/new_system.json`): 4 stars, 12 planets, 30 moons, 10
+  comets, 64 bodies, 4,000 small bodies. The generator holds requests to
+  them, and a place power refuses to add a body past the limit, saying
+  so. The load meter shows 0.7 (bodies / 64)² + 0.3 (small bodies /
+  4,000): the work of the bodies grows as their square.
+- **System codes** (`SystemCode`): the simulation keeps a change log of
+  the player's changes (place, remove, fling, become, light pulse, world
+  laws), each with the moment shown and the kernel's rails setting then;
+  going back in time drops what came after. The pause menu's Copy code puts
+  `PSS1-` and base64 of [size, checksum, deflated JSON of the spec, the
+  starting moment and the log] on the clipboard. The dialog's Code tab reads
+  a pasted code at once (what system, how many changes) and starts it: the
+  system is built from the spec and each change is made again at its
+  moment. The integration does not depend on how the frames fell, so the
+  result is the same to the last digit (tested), as long as the time speed
+  between two changes was the one at the second (the rails setting is
+  recorded per change). A pasted code is checked before anything is
+  unpacked (the engine's base64 and inflate print errors on garbage), and
+  every change before it is made.
 
 ## Updates
 
@@ -655,3 +689,4 @@ as a final release, each with `PixelSpaceSandbox-<version>-windows.zip`,
 | 23 | Builds only for code pushes to `main`/`beta`, tags and manual runs; documentation-only pushes and pull requests do not build (to save Actions minutes) | 2026-10 |
 | 24 | A drag released on a body throws into it (aimed with the kernel's prediction, arriving within a month); a click on a body drops onto it; drags are seen from the followed body | 2026-10 |
 | 25 | An aimed throw shows a countdown to its impact under the thrown body (owner's choice) | 2026-10 |
+| 26 | Milestone 3: real presets from the NASA Exoplanet Archive and Wikipedia; scenarios as presets plus changes through the simulation; a seeded generator writing preset data; limits on bodies (64) also for the Cosmos powers; system codes as the spec plus the player's change log, made again at the same moments | 2026-11 |

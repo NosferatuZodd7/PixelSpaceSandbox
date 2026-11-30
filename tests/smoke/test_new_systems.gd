@@ -62,3 +62,33 @@ func test_every_scenario_starts_on_the_game_screen() -> void:
 		_screen.queue_free()
 		_screen = null
 		await wait_frames(2)
+
+
+## A random system starts on the game screen, framed, as the generator made it.
+func test_a_random_system_starts() -> void:
+	var simulation: Simulation = await _start({"random": {"seed": 77, "stars": 2, "planets": 4}})
+	var stars: int = 0
+	for b: CelestialBody in simulation.system.bodies:
+		if b.is_star():
+			stars += 1
+	assert_eq(stars, 2, "two stars")
+	var view: SpaceView = _screen.get_node("View")
+	assert_almost_eq(view.camera.scale, 180.0 / simulation.system.view_au, 1e-6, "framed")
+
+
+## A pasted code starts the system with the player's changes made again,
+## and the game's own code of it holds them too.
+func test_a_system_code_starts_the_same_system() -> void:
+	var played: Simulation = Simulation.new(NewSystem.build({"preset": "trappist_1"})["system"], SimClock.load_default(26.9))
+	played.max_usec_per_frame = 1 << 30
+	played.advance(1.0 / 60.0)
+	played.remove_body(played.system.index_of(&"trappist_1e"), "FRONT_REMOVED")
+	played.set_gravity_scale(0.5)
+	var code: String = SystemCode.encode({"preset": "trappist_1"}, 26.9, played.change_log)
+	var simulation: Simulation = await _start({"code": code})
+	assert_eq(simulation.system.name_key, "PRESET_TRAPPIST_1", "the system of the code")
+	assert_false(simulation.is_present(simulation.system.index_of(&"trappist_1e")), "with TRAPPIST-1 e removed")
+	assert_eq(simulation.state.g_scale, 0.5, "and gravity halved")
+	var again: Dictionary = SystemCode.decode(_screen.call(&"system_code"))
+	assert_eq(again["spec"], {"preset": "trappist_1"}, "its own code names the system")
+	assert_eq((again["changes"] as Array).size(), 2, "and holds both changes")

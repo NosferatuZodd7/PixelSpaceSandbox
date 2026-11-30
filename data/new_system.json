@@ -1,5 +1,5 @@
 {
-	"notes": "What the new system dialog offers. presets: the real systems, in order (each is data/presets/<id>.json). scenarios: \"what if?\" stories, each a preset changed at the start, every change spreading at the speed of light: place puts a body made by a place power (data/powers.json) at at_au (x, y from the first star, in the plane of what it would circle), on a circular orbit or, with towards_au and kms, heading for that point at that speed (relative to the first star); remove takes a body away; become turns a body into something else in place (fields as a power's body; it keeps its name). speed is the time speed preset to start at (data/time_speeds.json); view_au how far the view reaches.",
+	"notes": "What the new system dialog offers. presets: the real systems, in order (each is data/presets/<id>.json). scenarios: \"what if?\" stories, each a preset changed at the start, every change spreading at the speed of light: place puts a body made by a place power (data/powers.json) at at_au (x, y from the first star, in the plane of what it would circle), on a circular orbit or, with towards_au and kms, heading for that point at that speed (relative to the first star); remove takes a body away; become turns a body into something else in place (fields as a power's body; it keeps its name). speed is the time speed preset to start at (data/time_speeds.json); view_au how far the view reaches. limits: the most stars, planets, moons, comets, bodies and small bodies (particles) a system may have, for the random generator and for bodies the player adds; the load meter measures against them.",
 	"presets": [
 		"solar_system",
 		"alpha_centauri",
@@ -135,5 +135,13 @@
 				}
 			]
 		}
-	]
+	],
+	"limits": {
+		"stars": 4,
+		"planets": 12,
+		"moons": 30,
+		"comets": 10,
+		"bodies": 64,
+		"particles": 4000
+	}
 }

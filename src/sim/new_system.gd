@@ -2,9 +2,10 @@ class_name NewSystem
 extends RefCounted
 ## Where a new game's system comes from, as a spec the new system dialog
 ## (and later a system code) gives: {"preset": id} for a real system from
-## data/presets, {"scenario": id} for a "what if?" story on one. Only
-## systems in the catalogue (data/new_system.json) can be asked for: a spec
-## may come from a pasted code.
+## data/presets, {"scenario": id} for a "what if?" story on one, {"random":
+## settings} for one SystemGenerator makes, {"code": text} for a system
+## code (SystemCode). Only systems in the catalogue (data/new_system.json)
+## can be asked for: a spec may come from a pasted code.
 
 const CATALOGUE_PATH: String = "res://data/new_system.json"
 const PRESET_PATH: String = "res://data/presets/%s.json"
@@ -18,6 +19,11 @@ static func catalogue() -> Dictionary:
 ## The real systems offered, in order.
 static func preset_ids() -> PackedStringArray:
 	return PackedStringArray(catalogue().get("presets", []))
+
+
+## The most of each thing a system may have (see data/new_system.json).
+static func limits() -> Dictionary:
+	return catalogue().get("limits", {})
 
 
 ## The "what if?" scenarios offered, in order.
@@ -38,8 +44,25 @@ static func scenarios() -> Array[Dictionary]:
 
 ## {"system": StarSystem, "errors": PackedStringArray, "changes": the
 ## changes to make once the simulation runs (apply_changes), "speed": the
-## time speed preset to start at, or ""}.
+## time speed preset to start at, or "", "spec": the spec without a code,
+## and for a code "start" (years) and "replay" (SystemCode.replay)}.
 static func build(spec: Dictionary) -> Dictionary:
+	if spec.has("code"):
+		var decoded: Dictionary = SystemCode.decode(str(spec["code"]))
+		if decoded.has("error"):
+			var refused: PackedStringArray = [String(TranslationServer.translate(decoded["error"]))]
+			return {"system": StarSystem.new(), "errors": refused, "changes": [], "speed": "", "spec": spec}
+		var from_code: Dictionary = build(decoded["spec"])
+		from_code["start"] = decoded["start"]
+		from_code["replay"] = decoded["changes"]
+		return from_code
+	if spec.get("random") is Dictionary:
+		var made: Dictionary = SystemGenerator.generate(spec["random"], limits())
+		var generated: Dictionary = PresetLoader.parse(made["preset"])
+		generated["changes"] = []
+		generated["speed"] = ""
+		generated["spec"] = spec
+		return generated
 	var preset: String = str(spec.get("preset", ""))
 	var changes: Array = []
 	var speed: String = ""
@@ -55,8 +78,9 @@ static func build(spec: Dictionary) -> Dictionary:
 		view_au = float(found.get("view_au", NAN))
 	if not preset_ids().has(preset):
 		var errors: PackedStringArray = ["no such system: %s" % JSON.stringify(spec)]
-		return {"system": StarSystem.new(), "errors": errors, "changes": [], "speed": ""}
+		return {"system": StarSystem.new(), "errors": errors, "changes": [], "speed": "", "spec": spec}
 	var built: Dictionary = PresetLoader.load_file(PRESET_PATH % preset)
+	built["spec"] = spec
 	if not is_nan(view_au):
 		(built["system"] as StarSystem).view_au = view_au
 	built["changes"] = changes

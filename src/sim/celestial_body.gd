@@ -58,3 +58,50 @@ func copy() -> CelestialBody:
 			var value: Variant = get(property["name"])
 			other.set(property["name"], value.duplicate(true) if value is Array else value)
 	return other
+
+
+## What the body is, as plain data (its orbit left out), for system codes.
+func to_data() -> Dictionary:
+	var colors: Array[Dictionary] = []
+	for ring: Dictionary in rings:
+		colors.append({"inner": ring["inner"], "outer": ring["outer"], "color": str(ring["color"]), "density": ring["density"]})
+	return {
+		"id": str(id), "name_key": name_key, "name_number": name_number, "kind": kind, "parent": parent,
+		"mass": mass, "radius": radius, "luminosity": luminosity, "temperature": temperature, "albedo": albedo,
+		"rotation_hours": rotation_hours, "axial_tilt_deg": axial_tilt_deg, "pole_ra_deg": pole_ra_deg,
+		"pole_dec_deg": pole_dec_deg, "look": str(look), "rings": colors,
+	}
+
+
+## Sets what to_data gave (as JSON brings it back) on a body. False, and
+## nothing guaranteed, when the data is not a body's: it may come from a
+## pasted code.
+static func apply_data(b: CelestialBody, data: Dictionary) -> bool:
+	for key: String in ["mass", "radius", "luminosity", "temperature", "albedo", "rotation_hours", "axial_tilt_deg", "pole_ra_deg", "pole_dec_deg", "kind", "parent", "name_number"]:
+		if not (data.get(key) is float or data.get(key) is int) or not is_finite(float(data[key])):
+			return false
+	for key: String in ["id", "name_key", "look"]:
+		if not data.get(key) is String:
+			return false
+	if not data.get("rings") is Array or int(data["kind"]) < 0 or int(data["kind"]) >= Kind.size():
+		return false
+	if float(data["mass"]) < 0.0 or float(data["radius"]) <= 0.0:
+		return false
+	b.id = StringName(data["id"])
+	b.name_key = data["name_key"]
+	b.name_number = int(data["name_number"])
+	b.kind = int(data["kind"]) as Kind
+	b.parent = int(data["parent"])
+	for key: String in ["mass", "radius", "luminosity", "temperature", "albedo", "rotation_hours", "axial_tilt_deg", "pole_ra_deg", "pole_dec_deg"]:
+		b.set(key, float(data[key]))
+	b.look = StringName(data["look"])
+	b.rings.clear()
+	for ring: Variant in data["rings"]:
+		if not ring is Dictionary:
+			return false
+		var r: Dictionary = ring
+		for key: String in ["inner", "outer", "density"]:
+			if not r.get(key) is float or not is_finite(float(r[key])):
+				return false
+		b.rings.append({"inner": float(r["inner"]), "outer": float(r["outer"]), "color": StringName(str(r.get("color", "dust"))), "density": float(r["density"])})
+	return true

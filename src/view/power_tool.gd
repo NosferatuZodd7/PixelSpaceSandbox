@@ -18,6 +18,8 @@ extends Node2D
 signal cancelled
 ## A power changed the system.
 signal used(power: Dictionary, body: int)
+## A power could not be used; text says why.
+signal refused(text: String)
 
 ## A drag this long (pixels) means the reference speed: the circular speed
 ## for a new body, the speed it had for a flung one.
@@ -181,6 +183,14 @@ func _cancel() -> void:
 
 
 func _place(at: Vector2, drag: Vector2) -> void:
+	var limit: int = int(NewSystem.limits().get("bodies", 64))
+	var present: int = 0
+	for i: int in simulation.system.size():
+		if simulation.is_present(i):
+			present += 1
+	if present >= limit:
+		refused.emit(Format.tr_units("POWER_BODY_LIMIT", str(limit)))
+		return
 	var body: CelestialBody = PowerCatalog.make_body(_power, simulation.system)
 	var launch: PackedFloat64Array = _launch(at, drag, body)
 	var index: int = simulation.place_body(

@@ -72,6 +72,10 @@ var restores: int = 0
 ## Each is forgotten once the two meet, a new throw makes it void, and one
 ## that does not come is forgotten a while after its moment.
 var expected_impacts: Array[Dictionary] = []
+## The player's changes since the start, oldest first, to make them again
+## from a system code (see SystemCode): {"op", its arguments, "t": the
+## moment shown (years), "rails_tau": the kernel's rails setting then}.
+var change_log: Array[Dictionary] = []
 ## World law: how fast changes travel (AU per year). INF makes every change
 ## felt at once everywhere (the classic sandbox).
 var light_speed: float = Units.C
@@ -165,12 +169,14 @@ func advance(real_seconds: float) -> void:
 ## from now on travels at the new speed.
 func set_light_slowdown(factor: float) -> void:
 	light_speed = INF if is_inf(factor) else Units.C / factor
+	_log({"op": "light", "factor": 1.0 if is_inf(factor) else factor, "instant": is_inf(factor)})
 
 
 ## World law: whether bodies that touch merge (and come apart inside Roche
 ## limits) or pass through each other.
 func set_collisions(on: bool) -> void:
 	state.collisions_enabled = on
+	_log({"op": "collisions", "on": on})
 
 
 ## World law: gravity this many times as strong as in reality. Every orbit
@@ -185,6 +191,7 @@ func set_gravity_scale(scale: float) -> void:
 		alternative.g_scale = scale
 		alternative.acc_valid = false
 	_after_change(-1)
+	_log({"op": "gravity", "scale": scale})
 
 
 ## Everything needed to come back to this moment exactly: the state, the
@@ -201,7 +208,7 @@ func snapshot(label_key: String) -> Dictionary:
 		"label_key": label_key, "time": clock.time, "state": state.copy(), "bodies": bodies,
 		"positions": system.positions.duplicate(), "velocities": system.velocities.duplicate(),
 		"fronts": news, "particle_names": particle_names.duplicate(), "light_speed": light_speed,
-		"impacts": expected_impacts.duplicate(true),
+		"impacts": expected_impacts.duplicate(true), "log_size": change_log.size(),
 	}
 
 
@@ -220,6 +227,7 @@ func restore(snapshot: Dictionary) -> void:
 	expected_impacts.clear()
 	for impact: Dictionary in snapshot.get("impacts", []):
 		expected_impacts.append(impact.duplicate())
+	change_log.resize(mini(int(snapshot.get("log_size", change_log.size())), change_log.size()))
 	light_speed = snapshot["light_speed"]
 	clock.time = snapshot["time"]
 	alternative = null
@@ -253,6 +261,7 @@ func place_body(
 	body: CelestialBody, x: float, y: float, z: float, vx: float, vy: float, vz: float, label_key: String
 ) -> int:
 	_record(label_key)
+	_log({"op": "place", "body": body.to_data(), "at": [x, y, z, vx, vy, vz], "label": label_key})
 	var drift: PackedFloat64Array = leave_pristine()
 	vx -= drift[0]
 	vy -= drift[1]
@@ -277,6 +286,7 @@ func remove_body(index: int, label_key: String) -> void:
 	if not is_present(index):
 		return
 	_record(label_key)
+	_log({"op": "remove", "index": index, "label": label_key})
 	leave_pristine()
 	_keep_alternative()
 	_free_from_rails(index)
@@ -310,6 +320,7 @@ func fling(index: int, vx: float, vy: float, vz: float, label_key: String) -> vo
 	if not is_present(index):
 		return
 	_record(label_key)
+	_log({"op": "fling", "index": index, "v": [vx, vy, vz], "label": label_key})
 	expected_impacts = expected_impacts.filter(
 		func(impact: Dictionary) -> bool: return impact["body"] != index and impact["target"] != index)
 	var drift: PackedFloat64Array = leave_pristine()
@@ -342,6 +353,7 @@ func transform_body(index: int, into: CelestialBody, label_key: String) -> void:
 	if not is_present(index):
 		return
 	_record(label_key)
+	_log({"op": "become", "index": index, "body": into.to_data(), "label": label_key})
 	leave_pristine()
 	_keep_alternative()
 	_free_from_rails(index)
@@ -861,6 +873,7 @@ func lagrange_points(index: int) -> PackedFloat64Array:
 ## Sends a ring of light from a body, which changes nothing: to feel how
 ## long light takes to cross the system. Returns the front's index.
 func light_pulse(index: int) -> int:
+	_log({"op": "pulse", "index": index})
 	var b: int = index * 3
 	return emit_front(state.view_pos[b], state.view_pos[b + 1], state.view_pos[b + 2], true, false, "FRONT_PULSE", index)
 
@@ -1055,6 +1068,13 @@ func _leave_ghost(index: int, front: int) -> int:
 	state.mass[index] = 0.0
 	state.light_base[index] = 0.0
 	return ghost
+
+
+## Notes a change in the change log, at the moment shown.
+func _log(change: Dictionary) -> void:
+	change["t"] = clock.time
+	change["rails_tau"] = state.rails_tau
+	change_log.append(change)
 
 
 ## Before a change the player makes: a snapshot to come back to.

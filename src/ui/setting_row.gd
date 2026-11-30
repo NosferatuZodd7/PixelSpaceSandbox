@@ -15,8 +15,11 @@ var _value_label: Label
 
 ## name_key: translation key of the setting's name. options: the values'
 ## texts (translation keys when translate is true). read returns the current
-## option index; write receives the new index.
-func setup(name_key: String, options: PackedStringArray, translate: bool, read: Callable, write: Callable) -> void:
+## option index; write receives the new index. value_width: how wide the
+## value is drawn.
+func setup(
+	name_key: String, options: PackedStringArray, translate: bool, read: Callable, write: Callable, value_width: int = VALUE_WIDTH
+) -> void:
 	_options = options
 	_read = read
 	_write = write
@@ -30,7 +33,7 @@ func setup(name_key: String, options: PackedStringArray, translate: bool, read: 
 	add_child(name_label)
 	add_child(_arrow("<", -1))
 	_value_label = Label.new()
-	_value_label.custom_minimum_size = Vector2(VALUE_WIDTH, 0)
+	_value_label.custom_minimum_size = Vector2(value_width, 0)
 	_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if not translate:
 		_value_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED

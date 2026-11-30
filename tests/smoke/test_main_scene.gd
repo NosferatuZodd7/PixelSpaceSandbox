@@ -89,6 +89,51 @@ func test_new_system_offers_the_real_systems() -> void:
 	assert_true((_main.get_node("UI/Root/Center/Menu") as Control).visible, "back to the menu")
 
 
+## The Random tab: requirements on rows, a seed, a load meter that says
+## what could not be made, and Start asks for exactly that system.
+func test_the_random_tab_makes_a_system_to_order() -> void:
+	_main.call(&"start_new_system")
+	await wait_frames(1)
+	var dialog: NewSystemDialog = _main.get_node("UI/Root/Center/NewSystemDialog")
+	dialog.select_tab(2)
+	dialog.set_seed(4242)
+	dialog.set_requirement(&"stars", 2)
+	dialog.set_requirement(&"planets", 5)
+	dialog.set_requirement(&"habitable", 1)
+	assert_true(dialog.load_text().contains("%"), "a load meter: %s" % dialog.load_text())
+	var asked: Array[Dictionary] = []
+	dialog.started.connect(func(spec: Dictionary) -> void: asked.append(spec))
+	dialog.start()
+	var settings: Dictionary = asked[0]["random"]
+	assert_eq(int(settings["seed"]), 4242, "with the seed")
+	assert_eq(int(settings["stars"]), 2, "two stars")
+	assert_eq(int(settings["planets"]), 5, "five planets")
+	assert_true(bool(settings["habitable"]), "one in the habitable zone")
+	dialog.set_requirement(&"planets", 12)
+	dialog.set_requirement(&"stars", 4)
+	assert_true(dialog.load_text().length() > 12, "what could not be made is said: %s" % dialog.load_text())
+
+
+## The Code tab: a pasted code is read at once (what system, how many
+## changes) and Start asks for it; anything else is refused with a reason.
+func test_the_code_tab_starts_a_pasted_code() -> void:
+	_main.call(&"start_new_system")
+	await wait_frames(1)
+	var dialog: NewSystemDialog = _main.get_node("UI/Root/Center/NewSystemDialog")
+	dialog.select_tab(3)
+	var asked: Array[Dictionary] = []
+	dialog.started.connect(func(spec: Dictionary) -> void: asked.append(spec))
+	dialog.set_code("not a code")
+	assert_true(dialog.code_status().contains("not a system code"), "refused: %s" % dialog.code_status())
+	dialog.start()
+	assert_true(asked.is_empty(), "and nothing starts")
+	var code: String = SystemCode.encode({"preset": "sirius"}, 26.9, [] as Array[Dictionary])
+	dialog.set_code(code)
+	assert_true(dialog.code_status().contains("Sirius"), "read: %s" % dialog.code_status())
+	dialog.start()
+	assert_eq(asked, [{"code": code}] as Array[Dictionary], "Start asks for it")
+
+
 func test_settings_open_and_close_with_escape() -> void:
 	_main.call(&"open_settings")
 	await wait_frames(1)

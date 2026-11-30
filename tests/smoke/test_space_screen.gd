@@ -189,6 +189,18 @@ func test_escape_opens_the_pause_menu_and_stops_time() -> void:
 	assert_true(clock.time > frozen, "time runs again")
 
 
+## The pause menu copies the system's code, and says so.
+func test_the_pause_menu_copies_the_system_code() -> void:
+	_action(&"ui_cancel")
+	await wait_frames(1)
+	var menu: PauseMenu = _screen.get_node("UI/Root/Center/PauseMenu")
+	menu.copy_requested.emit()
+	await wait_frames(1)
+	var feed: NotificationFeed = _screen.get_node("UI/Root/Notifications")
+	assert_true(feed.texts().size() > 0 and feed.texts()[-1].contains("copied"), "it says so: %s" % feed.texts())
+	assert_false(SystemCode.decode(_screen.call(&"system_code")).has("error"), "a code of this system")
+
+
 func test_wheel_zooms_towards_the_cursor() -> void:
 	var jupiter: int = _index(&"jupiter")
 	_view.camera.set_scale_now(30.0)
