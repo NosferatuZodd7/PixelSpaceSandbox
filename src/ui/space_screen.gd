@@ -7,13 +7,14 @@ extends Node
 ## arrival of the news of a change, G follow the wave (smart time), Tab hide
 ## the interface, F1–F8 toolbar tabs; the view handles the camera keys.
 
-const PRESET_PATH: String = "res://data/presets/solar_system.json"
 const TITLE_SCENE: String = "res://scenes/main.tscn"
 const SPEED_KEYS: String = "1234567890"
 
 var simulation: Simulation
 ## The moment to start at (years since J2000.0); NAN means now.
 var start_time: float = NAN
+## The system to start with (see NewSystem); the Solar System by default.
+var system_spec: Dictionary = {"preset": "solar_system"}
 ## The settings the pause menu edits. Defaults to the App's.
 var settings: GameSettings
 ## Smart time: following the newest front, with time running so it crosses
@@ -45,14 +46,19 @@ func _ready() -> void:
 	if settings == null:
 		settings = App.settings
 	_root.theme = UiTheme.shared()
-	var loaded: Dictionary = PresetLoader.load_file(PRESET_PATH)
+	var loaded: Dictionary = NewSystem.build(system_spec)
 	var errors: PackedStringArray = loaded["errors"]
 	for message: String in errors:
-		push_error("Solar System preset: %s" % message)
+		push_error("New system: %s" % message)
 	var t: float = start_time
 	if is_nan(t):
 		t = Units.years_from_unix(Time.get_unix_time_from_system())
 	simulation = Simulation.new(loaded["system"], SimClock.load_default(t))
+	# A scenario's changes are where it starts, not something to undo.
+	for message: String in NewSystem.apply_changes(simulation, loaded["changes"]):
+		push_error("New system: %s" % message)
+	if not str(loaded["speed"]).is_empty():
+		simulation.clock.use_preset(loaded["speed"])
 	simulation.timeline = Timeline.new()
 	_view.setup(simulation)
 	_view.selection_changed.connect(_on_selection_changed)

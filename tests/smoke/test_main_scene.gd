@@ -57,6 +57,38 @@ func test_menu_offers_new_system_settings_and_quit() -> void:
 	assert_true(new_system.pressed.is_connected(Callable(_main, &"start_new_system")), "New system opens the space scene")
 
 
+## New system opens a dialog listing the real systems; picking one and
+## pressing Start asks for it, and Esc goes back to the menu.
+func test_new_system_offers_the_real_systems() -> void:
+	_main.call(&"start_new_system")
+	await wait_frames(1)
+	var dialog: NewSystemDialog = _main.get_node("UI/Root/Center/NewSystemDialog")
+	assert_true(dialog.visible, "the dialog opens")
+	assert_false((_main.get_node("UI/Root/Center/Menu") as Control).visible, "in place of the menu")
+	var names: PackedStringArray = dialog.choice_names()
+	assert_eq(names.size(), NewSystem.preset_ids().size(), "every real system: %s" % names)
+	assert_true(names.has("TRAPPIST-1") and names.has("Solar System"), "by name: %s" % names)
+	var asked: Array[Dictionary] = []
+	dialog.started.connect(func(spec: Dictionary) -> void: asked.append(spec))
+	dialog.choose(NewSystem.preset_ids().find("trappist_1"))
+	assert_true(dialog.about_text().to_lower().contains("seven"), "it says what TRAPPIST-1 is: %s" % dialog.about_text())
+	dialog.start()
+	assert_eq(asked, [{"preset": "trappist_1"}] as Array[Dictionary], "Start asks for that system")
+	dialog.select_tab(1)
+	assert_eq(dialog.choice_names().size(), NewSystem.scenario_ids().size(), "the what-if tab lists the scenarios: %s" % dialog.choice_names())
+	dialog.choose(NewSystem.scenario_ids().find("sun_vanishes"))
+	assert_true(dialog.about_text().contains("8 minutes"), "it says what happens: %s" % dialog.about_text())
+	dialog.start()
+	assert_eq(asked[-1], {"scenario": "sun_vanishes"}, "and starts it")
+	var escape: InputEventAction = InputEventAction.new()
+	escape.action = &"ui_cancel"
+	escape.pressed = true
+	tree.root.push_input(escape)
+	await wait_frames(1)
+	assert_false(dialog.visible, "Esc closes it")
+	assert_true((_main.get_node("UI/Root/Center/Menu") as Control).visible, "back to the menu")
+
+
 func test_settings_open_and_close_with_escape() -> void:
 	_main.call(&"open_settings")
 	await wait_frames(1)

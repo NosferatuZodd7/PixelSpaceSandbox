@@ -13,6 +13,8 @@ const STAR_COLORS: Array[Array] = [
 	[5200.0, &"star_g"], [3700.0, &"star_k"], [0.0, &"star_m"],
 ]
 
+## A star's glow reaches at most this many pixels beyond its disc (and 4).
+const GLOW_MAX: float = 12.0
 ## Drawn larger than life, rings reach at most this many drawn radii out.
 const RING_REACH: float = 4.0
 
@@ -41,6 +43,11 @@ static func star_color_id(temperature: float) -> StringName:
 		if temperature >= float(entry[0]):
 			return entry[1]
 	return &"star_m"
+
+
+## The body this sprite draws.
+func body() -> CelestialBody:
+	return _body
 
 
 func setup(body: CelestialBody, body_index: int, map_seed: int) -> void:
@@ -104,13 +111,15 @@ func update_view(new_radius: int, light_dir: Vector2, spin: float, true_scale: f
 	_disc.set_shader_parameter(&"spin", spin)
 	if _glow != null:
 		var glow: ShaderMaterial = _glow.material as ShaderMaterial
+		# As wide again as the disc, but a thin halo around a giant one.
+		var outer: float = radius_px + minf(radius_px, GLOW_MAX) + 4.0
 		glow.set_shader_parameter(&"inner_radius", radius_px + 0.5)
-		glow.set_shader_parameter(&"outer_radius", radius_px * 2.0 + 4.0)
+		glow.set_shader_parameter(&"outer_radius", outer)
 		glow.set_shader_parameter(&"density_inner", 0.5)
 		glow.set_shader_parameter(&"density_outer", 0.0)
-		_glow.set_meta(&"extent", radius_px * 2.0 + 5.0)
+		_glow.set_meta(&"extent", outer + 1.0)
 		_glow.queue_redraw()
-		extent_px = radius_px * 2.0 + 4.0
+		extent_px = outer
 	if not _rings.is_empty():
 		# Rings scale with the drawn planet, which may be larger than life,
 		# but reach at most RING_REACH times its drawn radius (a ring far

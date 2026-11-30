@@ -537,6 +537,32 @@ too). `tools/run_tests.sh` and `.ps1` list the extensions in
 `.godot/extension_list.cfg` before that first import, so Godot loads them
 at startup as on every later run.
 
+## New systems (milestone 3)
+
+The title screen's New system opens `NewSystemDialog`: tabs with lists of
+what is on offer (`data/new_system.json`), a few words about the one chosen,
+and Start. A choice is a *spec* (`NewSystem`): `{"preset": id}` or
+`{"scenario": id}`; only ids in the catalogue are accepted, as a spec may
+come from a pasted code. The title screen builds the game screen with that
+spec (`SpaceScreen.system_spec`) and changes to it.
+
+- **Real presets** (`data/presets/<id>.json`, same format as the Solar
+  System): values fetched from the NASA Exoplanet Archive and Wikipedia,
+  each file citing its sources. All orbits lie in one plane, the main
+  orbit's (catalogues give inclinations to the sky, not to each other);
+  where a planet's place along its orbit is unknown, planets are spread at
+  the golden angle. Two stars: the first has the second as
+  `barycenter_partner`, so the pair's centre of mass stays at the origin; a
+  body whose orbit says `around_pair` (Kepler-16 b, Proxima) circles that
+  centre. `view_au` sets how far the view reaches at the start.
+- **What if?** scenarios: a preset plus changes made at the start through
+  the simulation, so each spreads at the speed of light like the player's:
+  `place` (a body made by a place power, on a circular orbit or heading for
+  a point at a speed), `remove`, and `become` (`Simulation.transform_body`:
+  mass, size, light, kind and look change in place; the view redraws a body
+  whose object was replaced). A scenario may set the starting time speed
+  and view. Its changes are not timeline marks: they are where it starts.
+
 ## Updates
 
 As in OrbisLink: CI publishes every push to `beta` as a test build

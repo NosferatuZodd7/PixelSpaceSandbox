@@ -1,0 +1,142 @@
+{
+	"id": "hr_8799",
+	"name_key": "PRESET_HR_8799",
+	"about_key": "PRESET_HR_8799_ABOUT",
+	"view_au": 80.0,
+	"frame": "Every orbit lies in one plane, the main orbit's: the catalogues give inclinations to the sky, not to each other. Masses in kg, radii in km. Where a planet's place along its orbit is not known, it is spread at the golden angle (approximate_phase). Periods follow from Kepler's third law with these masses.",
+	"sources": {
+		"wikipedia_hr_8799": "English Wikipedia, HR 8799 (star: Nguyen et al. 2026, Faramaz et al. 2021, Baines et al. 2012; planets: masses, distances and eccentricities from Nguyen et al. 2026, radii from Nasedkin et al. 2024; the candidate planet f is left out), fetched 2026-11-29",
+		"belts": "Warm dust inside planet e between its 4:1 and 2:1 resonances, cold dust from the 3:2 resonance with planet b (Marois et al. 2011, via Wikipedia); the cold belt's outer edge (150 AU) is the game's choice"
+	},
+	"bodies": [
+		{
+			"id": "hr_8799",
+			"name_key": "BODY_HR_8799",
+			"kind": "star",
+			"mass_kg": 3.0224744e+30,
+			"radius_km": 1044941.4,
+			"luminosity_lsun": 5.441,
+			"temperature_k": 7193,
+			"rotation_hours": 12.0,
+			"look": "star_white"
+		},
+		{
+			"id": "hr_8799e",
+			"name_key": "BODY_HR_8799E",
+			"kind": "planet",
+			"parent": "hr_8799",
+			"mass_kg": 2.2208121e+28,
+			"radius_km": 80785.95999999999,
+			"albedo": 0.3,
+			"rotation_hours": 10.0,
+			"look": "jupiter",
+			"orbit": {
+				"model": "elements",
+				"a_au": 15.8,
+				"e": 0.13,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 137.508,
+				"approximate_phase": true
+			}
+		},
+		{
+			"id": "hr_8799d",
+			"name_key": "BODY_HR_8799D",
+			"kind": "planet",
+			"parent": "hr_8799",
+			"mass_kg": 1.7462795999999998e+28,
+			"radius_km": 90079.92,
+			"albedo": 0.3,
+			"rotation_hours": 10.0,
+			"look": "jupiter",
+			"orbit": {
+				"model": "elements",
+				"a_au": 25.9,
+				"e": 0.1,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 275.016,
+				"approximate_phase": true
+			}
+		},
+		{
+			"id": "hr_8799c",
+			"name_key": "BODY_HR_8799C",
+			"kind": "planet",
+			"parent": "hr_8799",
+			"mass_kg": 1.708317e+28,
+			"radius_km": 78641.20000000001,
+			"albedo": 0.3,
+			"rotation_hours": 10.0,
+			"look": "jupiter",
+			"orbit": {
+				"model": "elements",
+				"a_au": 43.4,
+				"e": 0.02,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 52.523,
+				"approximate_phase": true
+			}
+		},
+		{
+			"id": "hr_8799b",
+			"name_key": "BODY_HR_8799B",
+			"kind": "planet",
+			"parent": "hr_8799",
+			"mass_kg": 8.921211e+27,
+			"radius_km": 85075.48,
+			"albedo": 0.3,
+			"rotation_hours": 10.0,
+			"look": "jupiter",
+			"orbit": {
+				"model": "elements",
+				"a_au": 68.8,
+				"e": 0.04,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 190.031,
+				"approximate_phase": true
+			}
+		}
+	],
+	"belts": [
+		{
+			"id": "warm_belt",
+			"kind": "asteroid",
+			"parent": "hr_8799",
+			"count": 300,
+			"a_au": [
+				6.27,
+				9.95
+			],
+			"e": [
+				0.0,
+				0.1
+			],
+			"i_sigma_deg": 5.0,
+			"radius_km": 20.0
+		},
+		{
+			"id": "cold_belt",
+			"kind": "icy",
+			"parent": "hr_8799",
+			"count": 700,
+			"a_au": [
+				90.2,
+				150.0
+			],
+			"e": [
+				0.0,
+				0.1
+			],
+			"i_sigma_deg": 5.0,
+			"radius_km": 50.0
+		}
+	]
+}

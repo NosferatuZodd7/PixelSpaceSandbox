@@ -7,6 +7,10 @@ extends RefCounted
 ## star. Bodies are stored parents first.
 
 var name_key: String = ""
+## One sentence about the system, for the new system dialog.
+var about_key: String = ""
+## How far from the first star (AU) the view reaches at the start.
+var view_au: float = 1.8
 var bodies: Array[CelestialBody] = []
 var positions: PackedFloat64Array = []
 var velocities: PackedFloat64Array = []
@@ -111,8 +115,16 @@ func place_on_orbits(t: float) -> void:
 				state[k] -= share * offset[k]
 		var base: int = i * 3
 		var parent_base: int = b.parent * 3
+		# Around a pair, the orbit is about the pair's centre of mass.
+		var partner: int = bodies[b.parent].barycenter_partner if b.orbits_pair else -1
+		var share: float = 0.0
+		if partner != -1:
+			share = bodies[partner].mass / (bodies[partner].mass + bodies[b.parent].mass)
 		for k: int in 3:
 			var parent_position: float = positions[parent_base + k] if b.parent != -1 else 0.0
 			var parent_velocity: float = velocities[parent_base + k] if b.parent != -1 else 0.0
+			if partner != -1:
+				parent_position += share * (positions[partner * 3 + k] - parent_position)
+				parent_velocity += share * (velocities[partner * 3 + k] - parent_velocity)
 			positions[base + k] = parent_position + state[k]
 			velocities[base + k] = parent_velocity + state[k + 3]

@@ -6,6 +6,8 @@ MENU_NEW_SYSTEM,New system,Novo sistema
 MENU_SETTINGS,Settings,Definições
 MENU_QUIT,Quit,Sair
 MENU_BACK,Back,Voltar
+NEW_SYSTEM_TITLE,NEW SYSTEM,NOVO SISTEMA
+NEW_SYSTEM_START,Start,Começar
 MENU_CONTINUE,Continue,Continuar
 MENU_TITLE,Title screen,Menu inicial
 PAUSE_TITLE,PAUSED,PAUSA
@@ -229,3 +231,64 @@ FRONT_TORN,%s torn into a ring,%s desfez-se num anel
 VIEW_FOLLOWING,Following %s,A seguir: %s
 VIEW_FOLLOWING_WAVE,FOLLOWING THE WAVE,A SEGUIR A ONDA
 VIEW_TRUE_SCALE,TRUE SCALE,ESCALA REAL
+BODY_ALPHA_CEN_A,"Alpha Centauri A","Alfa Centauri A"
+BODY_ALPHA_CEN_B,"Alpha Centauri B","Alfa Centauri B"
+BODY_PROXIMA,"Proxima Centauri","Próxima Centauri"
+BODY_PROXIMA_D,"Proxima d","Próxima d"
+BODY_PROXIMA_B,"Proxima b","Próxima b"
+PRESET_ALPHA_CENTAURI,"Alpha Centauri","Alfa Centauri"
+PRESET_ALPHA_CENTAURI_ABOUT,"The nearest stars: two suns like ours circling each other every 80 years, and Proxima, a red dwarf far out, with two small planets.","As estrelas mais próximas: dois sóis como o nosso que se rodeiam a cada 80 anos, e Próxima, uma anã vermelha lá longe, com dois planetas pequenos."
+BODY_TRAPPIST_1,"TRAPPIST-1","TRAPPIST-1"
+BODY_TRAPPIST_1B,"TRAPPIST-1 b","TRAPPIST-1 b"
+BODY_TRAPPIST_1C,"TRAPPIST-1 c","TRAPPIST-1 c"
+BODY_TRAPPIST_1D,"TRAPPIST-1 d","TRAPPIST-1 d"
+BODY_TRAPPIST_1E,"TRAPPIST-1 e","TRAPPIST-1 e"
+BODY_TRAPPIST_1F,"TRAPPIST-1 f","TRAPPIST-1 f"
+BODY_TRAPPIST_1G,"TRAPPIST-1 g","TRAPPIST-1 g"
+BODY_TRAPPIST_1H,"TRAPPIST-1 h","TRAPPIST-1 h"
+PRESET_TRAPPIST_1,"TRAPPIST-1","TRAPPIST-1"
+PRESET_TRAPPIST_1_ABOUT,"Seven rocky worlds around a tiny red star, so close that light crosses between them in seconds and their years last days.","Sete mundos rochosos à volta de uma estrela vermelha minúscula, tão juntos que a luz passa de um para outro em segundos e os anos duram dias."
+BODY_KEPLER_16A,"Kepler-16 A","Kepler-16 A"
+BODY_KEPLER_16B_STAR,"Kepler-16 B","Kepler-16 B"
+BODY_KEPLER_16B,"Kepler-16 b","Kepler-16 b"
+PRESET_KEPLER_16,"Kepler-16","Kepler-16"
+PRESET_KEPLER_16_ABOUT,"A real Tatooine: a Saturn-sized planet circling two suns, an orange dwarf and a red one that go round each other every 41 days.","Um Tatooine verdadeiro: um planeta do tamanho de Saturno à volta de dois sóis, uma anã laranja e uma vermelha que se rodeiam a cada 41 dias."
+BODY_KEPLER_90,"Kepler-90","Kepler-90"
+BODY_KEPLER_90B,"Kepler-90 b","Kepler-90 b"
+BODY_KEPLER_90C,"Kepler-90 c","Kepler-90 c"
+BODY_KEPLER_90I,"Kepler-90 i","Kepler-90 i"
+BODY_KEPLER_90D,"Kepler-90 d","Kepler-90 d"
+BODY_KEPLER_90E,"Kepler-90 e","Kepler-90 e"
+BODY_KEPLER_90F,"Kepler-90 f","Kepler-90 f"
+BODY_KEPLER_90G,"Kepler-90 g","Kepler-90 g"
+BODY_KEPLER_90H,"Kepler-90 h","Kepler-90 h"
+PRESET_KEPLER_90,"Kepler-90","Kepler-90"
+PRESET_KEPLER_90_ABOUT,"Eight planets, as many as ours, all packed closer to their star than the Earth is to the Sun.","Oito planetas, tantos como os nossos, todos mais perto da sua estrela do que a Terra está do Sol."
+BODY_HR_8799,"HR 8799","HR 8799"
+BODY_HR_8799E,"HR 8799 e","HR 8799 e"
+BODY_HR_8799D,"HR 8799 d","HR 8799 d"
+BODY_HR_8799C,"HR 8799 c","HR 8799 c"
+BODY_HR_8799B,"HR 8799 b","HR 8799 b"
+PRESET_HR_8799,"HR 8799","HR 8799"
+PRESET_HR_8799_ABOUT,"A young hot star with four giant planets, each several Jupiters, the first planets ever photographed going round their star.","Uma estrela jovem e quente com quatro planetas gigantes, cada um com vários Júpiteres: os primeiros planetas fotografados a dar a volta à sua estrela."
+BODY_SIRIUS_A,"Sirius A","Sírius A"
+BODY_SIRIUS_B,"Sirius B","Sírius B"
+PRESET_SIRIUS,"Sirius","Sírius"
+PRESET_SIRIUS_ABOUT,"The brightest star in our night sky, with a white dwarf the size of the Earth but as heavy as the Sun circling it every 50 years.","A estrela mais brilhante do nosso céu noturno, com uma anã branca do tamanho da Terra mas tão pesada como o Sol a rodeá-la a cada 50 anos."
+SCENARIO_SECOND_SUN,A second sun,Um segundo sol
+SCENARIO_SECOND_SUN_ABOUT,"A star like the Sun appears beyond Saturn. The two suns start circling each other, and the outer planets are caught between them.","Uma estrela como o Sol aparece para lá de Saturno. Os dois sóis começam a rodear-se, e os planetas exteriores ficam apanhados entre eles."
+SCENARIO_JUPITER_STAR,Jupiter becomes a star,Júpiter vira estrela
+SCENARIO_JUPITER_STAR_ABOUT,"Jupiter gains the mass of the smallest stars and starts to glow red. Its moons, suddenly far too slow, fall in and are torn into rings.","Júpiter ganha a massa das estrelas mais pequenas e começa a brilhar a vermelho. As suas luas, de repente lentas demais, caem e desfazem-se em anéis."
+SCENARIO_ROGUE_BLACK_HOLE,A rogue black hole,Um buraco negro errante
+SCENARIO_ROGUE_BLACK_HOLE_ABOUT,A black hole ten times heavier than the Sun comes in from far away and crosses the Solar System.,Um buraco negro dez vezes mais pesado do que o Sol vem de longe e atravessa o Sistema Solar.
+SCENARIO_EARTH_WITHOUT_MOON,The Earth without the Moon,A Terra sem a Lua
+SCENARIO_EARTH_WITHOUT_MOON_ABOUT,"The Moon is gone. For a second and a bit the Earth still feels it, until the news arrives at the speed of light.","A Lua desaparece. Durante pouco mais de um segundo a Terra ainda a sente, até a notícia chegar à velocidade da luz."
+SCENARIO_ROGUE_PLANET_BELT,A rogue planet in the belt,Um planeta errante na cintura
+SCENARIO_ROGUE_PLANET_BELT_ABOUT,"A planet as heavy as Jupiter, wandering between the stars, plunges through the asteroid belt and stirs it up.","Um planeta tão pesado como Júpiter, perdido entre as estrelas, mergulha na cintura de asteroides e agita-a."
+SCENARIO_SUN_RED_GIANT,The Sun as a red giant,O Sol como gigante vermelha
+SCENARIO_SUN_RED_GIANT_ABOUT,"The Sun as it will be in 7.6 billion years: 166 times wider and 2,350 times brighter. It swallows Mercury and Venus.","O Sol como será daqui a 7,6 mil milhões de anos: 166 vezes mais largo e 2350 vezes mais brilhante. Engole Mercúrio e Vénus."
+SCENARIO_SUN_VANISHES,The Sun vanishes,O Sol desaparece
+SCENARIO_SUN_VANISHES_ABOUT,"The Sun is gone, yet the Earth keeps going round where it was and stays lit for 8 minutes and 19 seconds: nothing travels faster than light.","O Sol desaparece, mas a Terra continua a andar à volta de onde ele estava e fica iluminada durante 8 minutos e 19 segundos: nada viaja mais depressa do que a luz."
+FRONT_CHANGED,%s changed,%s mudou
+NEW_SYSTEM_TAB_REAL,Real systems,Sistemas reais
+NEW_SYSTEM_TAB_WHAT_IF,What if?,E se?

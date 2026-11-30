@@ -335,6 +335,26 @@ func fling(index: int, vx: float, vy: float, vz: float, label_key: String) -> vo
 	_after_change(front)
 
 
+## Turns a body into something else where it is (Jupiter made a star, the
+## Sun a red giant): its mass, size, light, kind and look. The news spreads
+## at the speed of light; the body keeps its index and its motion.
+func transform_body(index: int, into: CelestialBody, label_key: String) -> void:
+	if not is_present(index):
+		return
+	_record(label_key)
+	leave_pristine()
+	_keep_alternative()
+	_free_from_rails(index)
+	var b: int = index * 3
+	var light: float = state.final_light(index)
+	var front: int = emit_front(state.pos[b], state.pos[b + 1], state.pos[b + 2], light > 0.0 or into.luminosity > 0.0, true, label_key, index)
+	_change_mass(index, front, into.mass - state.final_mass(index))
+	_change_light(index, front, into.luminosity - light)
+	state.radius[index] = into.radius
+	system.bodies[index] = into
+	_after_change(front)
+
+
 ## Two bodies that touch become one. The heavier keeps its name (a black
 ## hole always does) and takes the other's mass and momentum, at their
 ## centre of mass; the volumes add up, a black hole's horizon grows with its

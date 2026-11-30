@@ -50,8 +50,11 @@ in the Godot output.
 
 ## Godot in cloud sessions
 
-Godot is not preinstalled and release downloads may be blocked. Build the
-editor from source (about an hour on 4 cores):
+The cloud environment's setup script installs the official Godot release
+as `godot` (in `/opt/godot`) and builds the native kernel against
+`/opt/godot-cpp`, both at the versions `.github/workflows/build.yml` names.
+Without it, download the release zip as the workflow does; build the editor
+from source only if downloads are blocked:
 
 ```sh
 pip install scons
@@ -59,5 +62,5 @@ GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 --branch 4.7.2-stable https://github.c
 cd /home/user/godotengine/godot && scons platform=linuxbsd target=editor scu_build=yes vulkan=no use_volk=no -j4
 ```
 
-The binary is `bin/godot.linuxbsd.editor.x86_64`. For screenshots use
-`xvfb-run -s "-screen 0 1280x720x24"` (Mesa software OpenGL).
+For screenshots use `xvfb-run -s "-screen 0 1280x720x24"` (Mesa software
+OpenGL).

@@ -81,14 +81,15 @@
 | Cosmos powers | Done | `data/powers.json`, `src/sim/power_catalog.gd`, `simulation.gd`, `nbody_state.gd`, `kepler.gd`, `src/view/power_tool.gd`, `space_view.gd`, `body_sprite.gd`, `src/ui/toolbar.gd`, `inspect_window.gd`, `assets/shaders/habitable_zone.gdshader`, `tools/screenshot.gd` | `test_power_catalog` (6), `test_cosmos_changes` (15), `test_cosmos_powers` (8, real clicks and drags), `test_kepler` (+1), `test_format` (+1); full suite 155 | Pass. Found while testing: removing or flinging a body whose own arrival was still spreading left its mass and light behind for ever; the moons of a removed planet made the whole inner system look like theirs | Smart time and ghost trajectories |
 | Benchmark scene and tool | Done | `src/sim/benchmark_scenario.gd`, `tools/benchmark.gd` | 3 repeats × 600 frames per kernel, editor and exported release | Release build: GDScript 69–74 ms per frame (budget 8 ms), C++ 0.9 ms; see DESIGN.md, "Benchmark" | — |
 
-## Milestone 3 — New system dialog ⬜
+## Milestone 3 — New system dialog 🟡
 
-| Feature | Status |
-| --- | --- |
-| Random generator with requirements and cost meter | ⬜ |
-| Real presets (Solar System, Alpha Centauri, TRAPPIST-1, Kepler-16, Kepler-90, HR 8799, Sirius) | ⬜ |
-| "What if?" scenarios | ⬜ |
-| System codes | ⬜ |
+| Feature | Status | Notes |
+| --- | --- | --- |
+| New system dialog | 🟡 | Title screen → New system: tabs Real systems and What if?, a list, a few words about the one chosen, Start (mouse or keyboard; Esc goes back). The random generator and code tabs come next |
+| Real presets (Solar System, Alpha Centauri, TRAPPIST-1, Kepler-16, Kepler-90, HR 8799, Sirius) | ✅ | From the NASA Exoplanet Archive and Wikipedia (sources in each file and in CREDITS); two suns circle their shared centre and a planet can circle both (Kepler-16 b, Proxima around Alpha Centauri A and B); each starts framed (`view_au`) |
+| "What if?" scenarios | ✅ | A second sun, Jupiter becomes a star (its moons, suddenly too slow, fall in and are torn into rings), a rogue black hole, the Earth without the Moon, a rogue planet through the asteroid belt, the Sun as a red giant (swallows Mercury and Venus), the Sun vanishes (the Earth stays lit for 8 min 19 s). Data in `data/new_system.json`; each change spreads at the speed of light |
+| Random generator with requirements and cost meter | ⬜ | |
+| System codes | ⬜ | |
 
 ## Milestone 4 — Stars that live and die ⬜
 

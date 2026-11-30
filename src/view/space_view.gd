@@ -129,8 +129,7 @@ func setup(sim: Simulation) -> void:
 	_hz.draw.connect(_draw_habitable_zone)
 
 	_sync_bodies()
-	camera.set_scale_now(DEFAULT_SCALE)
-	camera.look_at(simulation.system.x(0), simulation.system.y(0))
+	go_home()
 
 
 func select(index: int) -> void:
@@ -161,6 +160,16 @@ func _sync_bodies() -> void:
 			followed = -1
 	var old: int = _sprites.size()
 	var count: int = system.size()
+	# A body turned into something else (Jupiter made a star) is drawn afresh.
+	for i: int in mini(old, count):
+		if _sprites[i].body() != system.body(i):
+			var redrawn: BodySprite = BodySprite.new()
+			redrawn.setup(system.body(i), i, hash(system.body(i).id))
+			redrawn.visible = false
+			_bodies.add_child(redrawn)
+			_bodies.remove_child(_sprites[i])
+			_sprites[i].queue_free()
+			_sprites[i] = redrawn
 	if count == old:
 		return
 	_screen.resize(count)
@@ -187,10 +196,11 @@ func _sync_bodies() -> void:
 	_label_order = PackedInt32Array(order)
 
 
-## Centres on the system's star at the default zoom.
+## Centres on the system's first star, reaching as far as the system asks
+## (StarSystem.view_au).
 func go_home() -> void:
 	followed = -1
-	camera.set_scale_now(DEFAULT_SCALE)
+	camera.set_scale_now(camera.viewport_size.y * 0.5 / simulation.system.view_au)
 	camera.look_at(simulation.system.x(0), simulation.system.y(0))
 
 
@@ -239,6 +249,11 @@ func comet_tail(particle: int) -> Vector2:
 ## The countdowns to an expected impact drawn last frame, by thrown body.
 func impact_labels() -> Dictionary[int, String]:
 	return _impact_labels
+
+
+## The sprite that draws a body.
+func sprite(index: int) -> BodySprite:
+	return _sprites[index]
 
 
 ## Where a body is drawn on screen this frame.

@@ -1,0 +1,139 @@
+{
+	"notes": "What the new system dialog offers. presets: the real systems, in order (each is data/presets/<id>.json). scenarios: \"what if?\" stories, each a preset changed at the start, every change spreading at the speed of light: place puts a body made by a place power (data/powers.json) at at_au (x, y from the first star, in the plane of what it would circle), on a circular orbit or, with towards_au and kms, heading for that point at that speed (relative to the first star); remove takes a body away; become turns a body into something else in place (fields as a power's body; it keeps its name). speed is the time speed preset to start at (data/time_speeds.json); view_au how far the view reaches.",
+	"presets": [
+		"solar_system",
+		"alpha_centauri",
+		"trappist_1",
+		"kepler_16",
+		"kepler_90",
+		"hr_8799",
+		"sirius"
+	],
+	"scenarios": [
+		{
+			"id": "second_sun",
+			"preset": "solar_system",
+			"name_key": "SCENARIO_SECOND_SUN",
+			"about_key": "SCENARIO_SECOND_SUN_ABOUT",
+			"speed": "7",
+			"view_au": 30.0,
+			"changes": [
+				{
+					"place": "sun_like_star",
+					"at_au": [
+						20.0,
+						0.0
+					]
+				}
+			]
+		},
+		{
+			"id": "jupiter_star",
+			"preset": "solar_system",
+			"name_key": "SCENARIO_JUPITER_STAR",
+			"about_key": "SCENARIO_JUPITER_STAR_ABOUT",
+			"speed": "6",
+			"view_au": 7.0,
+			"changes": [
+				{
+					"become": "jupiter",
+					"into": {
+						"kind": "star",
+						"mass_suns": 0.08,
+						"radius_km": 69911,
+						"luminosity_lsun": 0.00035,
+						"temperature_k": 2500,
+						"look": "star_red"
+					}
+				}
+			]
+		},
+		{
+			"id": "rogue_black_hole",
+			"preset": "solar_system",
+			"name_key": "SCENARIO_ROGUE_BLACK_HOLE",
+			"about_key": "SCENARIO_ROGUE_BLACK_HOLE_ABOUT",
+			"speed": "7",
+			"view_au": 65.0,
+			"changes": [
+				{
+					"place": "black_hole",
+					"at_au": [
+						-60.0,
+						8.0
+					],
+					"towards_au": [
+						0.0,
+						3.0
+					],
+					"kms": 20.0
+				}
+			]
+		},
+		{
+			"id": "earth_without_moon",
+			"preset": "solar_system",
+			"name_key": "SCENARIO_EARTH_WITHOUT_MOON",
+			"about_key": "SCENARIO_EARTH_WITHOUT_MOON_ABOUT",
+			"changes": [
+				{
+					"remove": "moon"
+				}
+			]
+		},
+		{
+			"id": "rogue_planet_belt",
+			"preset": "solar_system",
+			"name_key": "SCENARIO_ROGUE_PLANET_BELT",
+			"about_key": "SCENARIO_ROGUE_PLANET_BELT_ABOUT",
+			"speed": "6",
+			"view_au": 14.0,
+			"changes": [
+				{
+					"place": "rogue_planet",
+					"at_au": [
+						12.0,
+						-8.0
+					],
+					"towards_au": [
+						2.7,
+						0.0
+					],
+					"kms": 15.0
+				}
+			]
+		},
+		{
+			"id": "sun_red_giant",
+			"preset": "solar_system",
+			"name_key": "SCENARIO_SUN_RED_GIANT",
+			"about_key": "SCENARIO_SUN_RED_GIANT_ABOUT",
+			"view_au": 2.0,
+			"source": "The Sun at the tip of the red giant branch, about 7.6 billion years from now: 0.725 solar masses, 166 solar radii, 2,350 times its light (Sackmann, Boothroyd & Kraemer 1993, Our Sun. III); temperature from its size and light",
+			"changes": [
+				{
+					"become": "sun",
+					"into": {
+						"mass_suns": 0.725,
+						"radius_km": 115486200,
+						"luminosity_lsun": 2350.0,
+						"temperature_k": 3120,
+						"look": "star_red"
+					}
+				}
+			]
+		},
+		{
+			"id": "sun_vanishes",
+			"preset": "solar_system",
+			"name_key": "SCENARIO_SUN_VANISHES",
+			"about_key": "SCENARIO_SUN_VANISHES_ABOUT",
+			"speed": "2",
+			"changes": [
+				{
+					"remove": "sun"
+				}
+			]
+		}
+	]
+}

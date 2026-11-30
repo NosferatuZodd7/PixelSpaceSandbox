@@ -48,3 +48,16 @@ the lunar eclipse of 2025-09-07 and the solar eclipse of 2024-04-08).
 | Eris orbit | JPL osculating elements (2014 epoch), as listed by Johnston's Archive: https://johnstonsarchive.net/astro/astmoons/am-136199.html |
 | Moons' sizes, periods, eccentricities, inclinations | JPL Solar System Dynamics, Planetary Satellite Mean Elements and Physical Parameters: https://ssd.jpl.nasa.gov/sats/ |
 | Directions of the planets' poles | IAU WGCCRE 2015 report (Archinal et al. 2018) |
+
+The other real systems (`data/presets/*.json`) were fetched on 2026-11-29
+and each file names its sources; the tests check every period against
+Kepler's third law for the masses given.
+
+| Data | Source |
+| --- | --- |
+| TRAPPIST-1, Kepler-90, Kepler-16 b, Proxima's planets (radii) | NASA Exoplanet Archive, Planetary Systems Composite Parameters: https://exoplanetarchive.ipac.caltech.edu/ |
+| Alpha Centauri A and B and their orbit (Akeson et al. 2021), Proxima Centauri, its orbit (Kervella et al. 2017) and planets b and d (Suárez Mascareño et al. 2025) | English Wikipedia, *Alpha Centauri* and *Proxima Centauri* |
+| Kepler-16 A and B and their orbit (Sebastian et al. 2025, Stevenson et al. 2026) | English Wikipedia, *Kepler-16* |
+| HR 8799 and its planets (Nguyen et al. 2026; radii Nasedkin et al. 2024), its dust belts (Marois et al. 2011) | English Wikipedia, *HR 8799* |
+| Sirius A and B and their orbit (Bond et al. 2017) | English Wikipedia, *Sirius* |
+| The Sun as a red giant (the "what if?") | Sackmann, Boothroyd & Kraemer 1993, *Our Sun. III* |

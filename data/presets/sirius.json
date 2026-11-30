@@ -1,0 +1,46 @@
+{
+	"id": "sirius",
+	"name_key": "PRESET_SIRIUS",
+	"about_key": "PRESET_SIRIUS_ABOUT",
+	"view_au": 32.0,
+	"frame": "Every orbit lies in one plane, the main orbit's: the catalogues give inclinations to the sky, not to each other. Masses in kg, radii in km. Where a planet's place along its orbit is not known, it is spread at the golden angle (approximate_phase).",
+	"sources": {
+		"wikipedia_sirius": "English Wikipedia, Sirius (A and B: Bond et al. 2017, Davis et al. 2010; A–B orbit: Bond et al. 2017), fetched 2026-11-29"
+	},
+	"bodies": [
+		{
+			"id": "sirius_a",
+			"name_key": "BODY_SIRIUS_A",
+			"kind": "star",
+			"mass_kg": 4.10221361e+30,
+			"radius_km": 1192708.0799999998,
+			"luminosity_lsun": 24.74,
+			"temperature_k": 9845,
+			"rotation_hours": 132.0,
+			"look": "star_white",
+			"barycenter_partner": "sirius_b"
+		},
+		{
+			"id": "sirius_b",
+			"name_key": "BODY_SIRIUS_B",
+			"kind": "star",
+			"mass_kg": 2.02426246e+30,
+			"radius_km": 5633.7786,
+			"luminosity_lsun": 0.02448,
+			"temperature_k": 25369,
+			"rotation_hours": 2.4000000000000004,
+			"look": "star_white",
+			"parent": "sirius_a",
+			"orbit": {
+				"model": "elements",
+				"a_au": 19.8,
+				"e": 0.59142,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 149.161,
+				"mean_anomaly_deg": 38.985,
+				"period_days": 18309.3981
+			}
+		}
+	]
+}

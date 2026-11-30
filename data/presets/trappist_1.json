@@ -1,0 +1,177 @@
+{
+	"id": "trappist_1",
+	"name_key": "PRESET_TRAPPIST_1",
+	"about_key": "PRESET_TRAPPIST_1_ABOUT",
+	"view_au": 0.075,
+	"frame": "Every orbit lies in one plane, the main orbit's: the catalogues give inclinations to the sky, not to each other. Masses in kg, radii in km. Where a planet's place along its orbit is not known, it is spread at the golden angle (approximate_phase).",
+	"sources": {
+		"archive": "NASA Exoplanet Archive, Planetary Systems Composite Parameters (pscomppars), fetched 2026-11-29: https://exoplanetarchive.ipac.caltech.edu/ (Agol et al. 2021)"
+	},
+	"bodies": [
+		{
+			"id": "trappist_1",
+			"name_key": "BODY_TRAPPIST_1",
+			"kind": "star",
+			"mass_kg": 1.78564606e+29,
+			"radius_km": 82927.44,
+			"luminosity_lsun": 0.000553,
+			"temperature_k": 2566,
+			"rotation_hours": 79.19999999999999,
+			"look": "star_red"
+		},
+		{
+			"id": "trappist_1b",
+			"name_key": "BODY_TRAPPIST_1B",
+			"kind": "planet",
+			"parent": "trappist_1",
+			"mass_kg": 8.2058028e+24,
+			"radius_km": 7110.036000000001,
+			"albedo": 0.3,
+			"rotation_hours": 36.259824,
+			"look": "venus",
+			"orbit": {
+				"model": "elements",
+				"a_au": 0.01154,
+				"e": 0.00622,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 137.508,
+				"approximate_phase": true,
+				"period_days": 1.510826
+			}
+		},
+		{
+			"id": "trappist_1c",
+			"name_key": "BODY_TRAPPIST_1C",
+			"kind": "planet",
+			"parent": "trappist_1",
+			"mass_kg": 7.8116376e+24,
+			"radius_km": 6988.987,
+			"albedo": 0.3,
+			"rotation_hours": 58.126487999999995,
+			"look": "rocky_dark",
+			"orbit": {
+				"model": "elements",
+				"a_au": 0.0158,
+				"e": 0.00654,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 275.016,
+				"approximate_phase": true,
+				"period_days": 2.421937
+			}
+		},
+		{
+			"id": "trappist_1d",
+			"name_key": "BODY_TRAPPIST_1D",
+			"kind": "planet",
+			"parent": "trappist_1",
+			"mass_kg": 2.3172136000000002e+24,
+			"radius_km": 5020.348,
+			"albedo": 0.3,
+			"rotation_hours": 97.18125599999999,
+			"look": "mars",
+			"orbit": {
+				"model": "elements",
+				"a_au": 0.02227,
+				"e": 0.00837,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 52.523,
+				"approximate_phase": true,
+				"period_days": 4.049219
+			}
+		},
+		{
+			"id": "trappist_1e",
+			"name_key": "BODY_TRAPPIST_1E",
+			"kind": "planet",
+			"parent": "trappist_1",
+			"mass_kg": 4.1327624e+24,
+			"radius_km": 5861.320000000001,
+			"albedo": 0.3,
+			"rotation_hours": 146.424312,
+			"look": "placed_rocky",
+			"orbit": {
+				"model": "elements",
+				"a_au": 0.02925,
+				"e": 0.0051,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 190.031,
+				"approximate_phase": true,
+				"period_days": 6.101013
+			}
+		},
+		{
+			"id": "trappist_1f",
+			"name_key": "BODY_TRAPPIST_1F",
+			"kind": "planet",
+			"parent": "trappist_1",
+			"mass_kg": 6.205115799999999e+24,
+			"radius_km": 6657.695,
+			"albedo": 0.3,
+			"rotation_hours": 220.98095999999998,
+			"look": "icy",
+			"orbit": {
+				"model": "elements",
+				"a_au": 0.03849,
+				"e": 0.01007,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 327.539,
+				"approximate_phase": true,
+				"period_days": 9.20754
+			}
+		},
+		{
+			"id": "trappist_1g",
+			"name_key": "BODY_TRAPPIST_1G",
+			"kind": "planet",
+			"parent": "trappist_1",
+			"mass_kg": 7.8892762e+24,
+			"radius_km": 7192.859,
+			"albedo": 0.3,
+			"rotation_hours": 296.458704,
+			"look": "icy",
+			"orbit": {
+				"model": "elements",
+				"a_au": 0.04683,
+				"e": 0.00208,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 105.047,
+				"approximate_phase": true,
+				"period_days": 12.352446
+			}
+		},
+		{
+			"id": "trappist_1h",
+			"name_key": "BODY_TRAPPIST_1H",
+			"kind": "planet",
+			"parent": "trappist_1",
+			"mass_kg": 1.9469372000000002e+24,
+			"radius_km": 4810.1050000000005,
+			"albedo": 0.3,
+			"rotation_hours": 450.548784,
+			"look": "icy_bright",
+			"orbit": {
+				"model": "elements",
+				"a_au": 0.06189,
+				"e": 0.00567,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 242.554,
+				"approximate_phase": true,
+				"period_days": 18.772866
+			}
+		}
+	]
+}

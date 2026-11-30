@@ -18,6 +18,8 @@ var settings: GameSettings
 @onready var _version_label: Label = $UI/Root/VersionLabel
 @onready var _update_notice: UpdateNotice = $UI/Root/UpdateNotice
 
+var _new_system_dialog: NewSystemDialog = NewSystemDialog.new()
+
 
 func _ready() -> void:
 	if settings == null:
@@ -32,15 +34,28 @@ func _ready() -> void:
 	_settings_button.pressed.connect(open_settings)
 	_quit_button.pressed.connect(func() -> void: get_tree().quit())
 	_settings_panel.closed.connect(_on_settings_closed)
+	_new_system_dialog.name = "NewSystemDialog"
+	$UI/Root/Center.add_child(_new_system_dialog)
+	_new_system_dialog.closed.connect(func() -> void:
+		_menu.show()
+		_new_system_button.grab_focus())
+	_new_system_dialog.started.connect(start_system)
 	_new_system_button.grab_focus()
 	_update_notice.updater.channel = settings.update_channel
 	_update_notice.updater.check()
 
 
-## Milestone 1 opens the Solar System at today's date; milestone 3 adds the
-## new-system dialog (generator and presets) in between.
+## Opens the new system dialog in place of the menu.
 func start_new_system() -> void:
-	get_tree().change_scene_to_file(SPACE_SCENE)
+	_menu.hide()
+	_new_system_dialog.open()
+
+
+## Starts the game on a system (a NewSystem spec), at today's date.
+func start_system(spec: Dictionary) -> void:
+	var screen: Node = (load(SPACE_SCENE) as PackedScene).instantiate()
+	screen.set(&"system_spec", spec)
+	get_tree().change_scene_to_node(screen)
 
 
 func open_settings() -> void:

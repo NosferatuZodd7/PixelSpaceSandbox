@@ -33,9 +33,13 @@ var look: StringName = &""
 var rings: Array[Dictionary] = []
 ## How it moves around its parent; null for a body that does not orbit.
 var orbit: OrbitModel = null
-## A moon massive enough that this body's orbit is really the pair's centre
-## of mass (Earth and the Moon, Pluto and Charon). -1 when none.
+## A moon or companion star massive enough that this body's orbit (or, for
+## the first star, its place) is really the pair's centre of mass (Earth and
+## the Moon, Pluto and Charon, Sirius A and B). -1 when none.
 var barycenter_partner: int = -1
+## True when the body circles its parent and the parent's partner together
+## (a planet around two suns): its orbit is around their centre of mass.
+var orbits_pair: bool = false
 ## True when the body's place along its orbit is approximate (no exact
 ## ephemeris was available for it).
 var approximate_phase: bool = false

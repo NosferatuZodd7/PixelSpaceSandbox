@@ -32,6 +32,8 @@ static func parse(data: Variant) -> Dictionary:
 		return {"system": system, "errors": errors}
 	var root: Dictionary = data
 	system.name_key = str(root.get("name_key", ""))
+	system.about_key = str(root.get("about_key", ""))
+	system.view_au = _number(root, "view_au", system.view_au)
 	var partners: Dictionary[int, String] = {}
 	for entry: Variant in root["bodies"]:
 		if not entry is Dictionary:
@@ -52,6 +54,9 @@ static func parse(data: Variant) -> Dictionary:
 			errors.append("%s: barycenter partner '%s' must be one of its moons" % [system.body(index).id, partners[index]])
 		else:
 			system.body(index).barycenter_partner = partner
+	for b: CelestialBody in system.bodies:
+		if b.orbits_pair and system.body(b.parent).barycenter_partner == -1:
+			errors.append("%s: it circles a pair, but its parent has no barycenter partner" % b.id)
 	if system.size() == 0 or not system.body(0).is_star():
 		errors.append("the first body must be a star")
 	for entry: Variant in root.get("belts", []):
@@ -111,6 +116,9 @@ static func _body(fields: Dictionary, system: StarSystem, errors: PackedStringAr
 		else:
 			b.orbit = _orbit(orbit_fields, b, system.body(b.parent), errors)
 			b.approximate_phase = bool((orbit_fields as Dictionary).get("approximate_phase", false))
+			b.orbits_pair = bool((orbit_fields as Dictionary).get("around_pair", false))
+			if b.orbits_pair and not (orbit_fields as Dictionary).has("period_days"):
+				errors.append("an orbit around a pair needs period_days")
 
 	var rings: Variant = fields.get("rings", [])
 	if rings is Array:

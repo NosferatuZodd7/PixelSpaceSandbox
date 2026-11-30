@@ -1,0 +1,199 @@
+{
+	"id": "kepler_90",
+	"name_key": "PRESET_KEPLER_90",
+	"about_key": "PRESET_KEPLER_90_ABOUT",
+	"view_au": 1.1,
+	"frame": "Every orbit lies in one plane, the main orbit's: the catalogues give inclinations to the sky, not to each other. Masses in kg, radii in km. Where a planet's place along its orbit is not known, it is spread at the golden angle (approximate_phase). Distances come from the periods by Kepler's third law (the catalogue rounds them).",
+	"sources": {
+		"archive": "NASA Exoplanet Archive, Planetary Systems Composite Parameters (pscomppars), fetched 2026-11-29: https://exoplanetarchive.ipac.caltech.edu/ (KOI-351; masses of b to f estimated from the mass–radius relation, g and h measured: Liang et al. 2021)"
+	},
+	"bodies": [
+		{
+			"id": "kepler_90",
+			"name_key": "BODY_KEPLER_90",
+			"kind": "star",
+			"mass_kg": 2.386164e+30,
+			"radius_km": 834840.0,
+			"luminosity_lsun": 1.8558,
+			"temperature_k": 6080,
+			"rotation_hours": 600.0,
+			"look": "sun"
+		},
+		{
+			"id": "kepler_90b",
+			"name_key": "BODY_KEPLER_90B",
+			"kind": "planet",
+			"parent": "kepler_90",
+			"mass_kg": 1.3556894000000001e+25,
+			"radius_km": 8346.01,
+			"albedo": 0.3,
+			"rotation_hours": 168.195624,
+			"look": "venus",
+			"orbit": {
+				"model": "elements",
+				"a_au": 0.076162,
+				"e": 0.0,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 137.508,
+				"approximate_phase": true,
+				"period_days": 7.008151
+			}
+		},
+		{
+			"id": "kepler_90c",
+			"name_key": "BODY_KEPLER_90C",
+			"kind": "planet",
+			"parent": "kepler_90",
+			"mass_kg": 1.0809682e+25,
+			"radius_km": 7581.49,
+			"albedo": 0.3,
+			"rotation_hours": 209.265,
+			"look": "rocky_dark",
+			"orbit": {
+				"model": "elements",
+				"a_au": 0.088103,
+				"e": 0.0,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 275.016,
+				"approximate_phase": true,
+				"period_days": 8.719375
+			}
+		},
+		{
+			"id": "kepler_90i",
+			"name_key": "BODY_KEPLER_90I",
+			"kind": "planet",
+			"parent": "kepler_90",
+			"mass_kg": 1.373606e+25,
+			"radius_km": 8409.720000000001,
+			"albedo": 0.3,
+			"rotation_hours": 24.0,
+			"look": "mars",
+			"orbit": {
+				"model": "elements",
+				"a_au": 0.123375,
+				"e": 0.0,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 52.523,
+				"approximate_phase": true,
+				"period_days": 14.44912
+			}
+		},
+		{
+			"id": "kepler_90d",
+			"name_key": "BODY_KEPLER_90D",
+			"kind": "planet",
+			"parent": "kepler_90",
+			"mass_kg": 5.136092e+25,
+			"radius_km": 18284.77,
+			"albedo": 0.3,
+			"rotation_hours": 24.0,
+			"look": "neptune",
+			"orbit": {
+				"model": "elements",
+				"a_au": 0.317807,
+				"e": 0.0,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 190.031,
+				"approximate_phase": true,
+				"period_days": 59.73667
+			}
+		},
+		{
+			"id": "kepler_90e",
+			"name_key": "BODY_KEPLER_90E",
+			"kind": "planet",
+			"parent": "kepler_90",
+			"mass_kg": 4.5149832e+25,
+			"radius_km": 16946.86,
+			"albedo": 0.3,
+			"rotation_hours": 24.0,
+			"look": "uranus",
+			"orbit": {
+				"model": "elements",
+				"a_au": 0.423646,
+				"e": 0.0,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 327.539,
+				"approximate_phase": true,
+				"period_days": 91.93913
+			}
+		},
+		{
+			"id": "kepler_90f",
+			"name_key": "BODY_KEPLER_90F",
+			"kind": "planet",
+			"parent": "kepler_90",
+			"mass_kg": 5.165953e+25,
+			"radius_km": 18348.48,
+			"albedo": 0.3,
+			"rotation_hours": 24.0,
+			"look": "neptune",
+			"orbit": {
+				"model": "elements",
+				"a_au": 0.519691,
+				"e": 0.0,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 105.047,
+				"approximate_phase": true,
+				"period_days": 124.9144
+			}
+		},
+		{
+			"id": "kepler_90g",
+			"name_key": "BODY_KEPLER_90G",
+			"kind": "planet",
+			"parent": "kepler_90",
+			"mass_kg": 8.9583e+25,
+			"radius_km": 49171.378,
+			"albedo": 0.3,
+			"rotation_hours": 10.0,
+			"look": "saturn",
+			"orbit": {
+				"model": "elements",
+				"a_au": 0.736485,
+				"e": 0.0292,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 242.554,
+				"approximate_phase": true,
+				"period_days": 210.73514
+			}
+		},
+		{
+			"id": "kepler_90h",
+			"name_key": "BODY_KEPLER_90H",
+			"kind": "planet",
+			"parent": "kepler_90",
+			"mass_kg": 1.2123566e+27,
+			"radius_km": 71686.492,
+			"albedo": 0.3,
+			"rotation_hours": 10.0,
+			"look": "jupiter",
+			"orbit": {
+				"model": "elements",
+				"a_au": 0.99652,
+				"e": 0.0276,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 20.062,
+				"approximate_phase": true,
+				"period_days": 331.60296
+			}
+		}
+	]
+}

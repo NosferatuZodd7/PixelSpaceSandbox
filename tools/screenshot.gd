@@ -9,9 +9,13 @@ extends SceneTree
 ##   [--speed=4] [--menu=open] [--true-scale=on] [--wait=frames]
 ##   [--overlays=gravity,hill,-orbits] (show, or hide with a leading -)
 ##   [--power=sun_like_star] [--click=x,y] [--drag=x,y] [--hover=x,y] [--smart=on]
-##   [--tab=tools] [--laws=open]
+##   [--tab=tools] [--laws=open] [--system=trappist_1] [--scenario=sun_vanishes]
+##   (a real system or a "what if?" from data/new_system.json; the Solar
+##   System by default)
 ## For the title screen: [--update=available] shows the update notice as
-## when a newer build is out.
+## when a newer build is out; [--new-system=open] opens the new system
+## dialog ([--new-tab=1] shows its second tab, [--choose=3] chooses the
+## fourth system).
 ## --power chooses a god power; --click uses it at a screen pixel (with
 ## --drag, dragging from there to the --drag pixel); then the scene runs
 ## for --wait frames; --hover finally points the mouse at a pixel to show
@@ -41,11 +45,22 @@ func _capture() -> void:
 	var sky: StarfieldBackground = scene.get_node_or_null("Sky") as StarfieldBackground
 	if sky != null and args.has("seed"):
 		sky.sky_seed = int(args["seed"])
+	if args.has("system") and "system_spec" in scene:
+		scene.set(&"system_spec", {"preset": args["system"]})
+	if args.has("scenario") and "system_spec" in scene:
+		scene.set(&"system_spec", {"scenario": args["scenario"]})
 	if args.has("time") and "start_time" in scene:
 		scene.set(&"start_time", Units.years_from_unix(Time.get_unix_time_from_datetime_string(args["time"])))
 	root.add_child(scene)
 	if args.get("settings", "") == "open" and scene.has_method(&"open_settings"):
 		scene.call(&"open_settings")
+	if args.get("new-system", "") == "open" and scene.has_method(&"start_new_system"):
+		scene.call(&"start_new_system")
+		var dialog: NewSystemDialog = scene.get_node("UI/Root/Center/NewSystemDialog")
+		if args.has("new-tab"):
+			dialog.select_tab(int(args["new-tab"]))
+		if args.has("choose"):
+			dialog.choose(int(args["choose"]))
 	var view: SpaceView = scene.get_node_or_null("View") as SpaceView
 	if view != null:
 		_set_up_view(scene, view, args)

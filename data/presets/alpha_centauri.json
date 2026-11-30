@@ -1,0 +1,115 @@
+{
+	"id": "alpha_centauri",
+	"name_key": "PRESET_ALPHA_CENTAURI",
+	"about_key": "PRESET_ALPHA_CENTAURI_ABOUT",
+	"view_au": 40.0,
+	"frame": "Every orbit lies in one plane, the main orbit's: the catalogues give inclinations to the sky, not to each other. Masses in kg, radii in km. Where a planet's place along its orbit is not known, it is spread at the golden angle (approximate_phase).",
+	"sources": {
+		"wikipedia_alpha_centauri": "English Wikipedia, Alpha Centauri (A and B: Akeson et al. 2021, Ebrahimkutty et al. 2026; A–B orbit: Akeson et al. 2021), fetched 2026-11-29",
+		"wikipedia_proxima": "English Wikipedia, Proxima Centauri (star: Kervella et al. 2017, Anugu et al. 2026, Pineda et al. 2021; orbit around A–B: Kervella et al. 2017, periastron in about 283,000 years; planets b and d: Suárez Mascareño et al. 2025, minimum masses, circular orbits), fetched 2026-11-29",
+		"archive": "NASA Exoplanet Archive, Planetary Systems Composite Parameters (pscomppars), fetched 2026-11-29: https://exoplanetarchive.ipac.caltech.edu/ (Proxima b and d radii are predicted)"
+	},
+	"bodies": [
+		{
+			"id": "alpha_cen_a",
+			"name_key": "BODY_ALPHA_CEN_A",
+			"kind": "star",
+			"mass_kg": 2.145161436e+30,
+			"radius_km": 850841.1000000001,
+			"luminosity_lsun": 1.5059,
+			"temperature_k": 5748,
+			"rotation_hours": 528.0,
+			"look": "sun",
+			"barycenter_partner": "alpha_cen_b"
+		},
+		{
+			"id": "alpha_cen_b",
+			"name_key": "BODY_ALPHA_CEN_B",
+			"kind": "star",
+			"mass_kg": 1.807916924e+30,
+			"radius_km": 601084.8,
+			"luminosity_lsun": 0.4981,
+			"temperature_k": 5154,
+			"rotation_hours": 864.0,
+			"look": "sun",
+			"parent": "alpha_cen_a",
+			"orbit": {
+				"model": "elements",
+				"a_au": 23.299,
+				"e": 0.51947,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 231.519,
+				"mean_anomaly_deg": 201.2,
+				"period_days": 29133.0705
+			}
+		},
+		{
+			"id": "proxima",
+			"name_key": "BODY_PROXIMA",
+			"kind": "star",
+			"mass_kg": 2.42792187e+29,
+			"radius_km": 112703.40000000001,
+			"luminosity_lsun": 0.001567,
+			"temperature_k": 2833,
+			"rotation_hours": 2037.6000000000001,
+			"look": "star_red",
+			"parent": "alpha_cen_a",
+			"orbit": {
+				"model": "elements",
+				"a_au": 8700.0,
+				"e": 0.5,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 72.3,
+				"mean_anomaly_deg": 173.748,
+				"period_days": 199791750.0,
+				"around_pair": true
+			}
+		},
+		{
+			"id": "proxima_d",
+			"name_key": "BODY_PROXIMA_D",
+			"kind": "planet",
+			"parent": "proxima",
+			"mass_kg": 1.5527720000000002e+24,
+			"radius_km": 5160.51,
+			"albedo": 0.3,
+			"rotation_hours": 122.96112,
+			"look": "rocky_dark",
+			"orbit": {
+				"model": "elements",
+				"a_au": 0.02881,
+				"e": 0.0,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 137.508,
+				"approximate_phase": true,
+				"period_days": 5.12338
+			}
+		},
+		{
+			"id": "proxima_b",
+			"name_key": "BODY_PROXIMA_B",
+			"kind": "planet",
+			"parent": "proxima",
+			"mass_kg": 6.300671e+24,
+			"radius_km": 6498.42,
+			"albedo": 0.3,
+			"rotation_hours": 268.4316,
+			"look": "placed_rocky",
+			"orbit": {
+				"model": "elements",
+				"a_au": 0.04848,
+				"e": 0.0,
+				"i_deg": 0.0,
+				"node_deg": 0.0,
+				"arg_peri_deg": 0.0,
+				"mean_anomaly_deg": 275.016,
+				"approximate_phase": true,
+				"period_days": 11.18465
+			}
+		}
+	]
+}
