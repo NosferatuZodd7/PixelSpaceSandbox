@@ -1,0 +1,16 @@
+{
+  "name": "Implosion",
+  "frames": 51,
+  "fps": 30,
+  "loop": false,
+  "frameSize": [
+    208,
+    184
+  ],
+  "pivot": [
+    104,
+    92
+  ],
+  "beatFrames": [],
+  "beatSeconds": []
+}

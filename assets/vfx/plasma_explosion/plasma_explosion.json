@@ -1,0 +1,16 @@
+{
+  "name": "Plasma explosion",
+  "frames": 52,
+  "fps": 30,
+  "loop": false,
+  "frameSize": [
+    224,
+    200
+  ],
+  "pivot": [
+    112,
+    100
+  ],
+  "beatFrames": [],
+  "beatSeconds": []
+}

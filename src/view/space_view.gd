@@ -41,10 +41,8 @@ const PRIORITY: Dictionary[CelestialBody.Kind, int] = {
 	CelestialBody.Kind.STAR: 0, CelestialBody.Kind.BLACK_HOLE: 0, CelestialBody.Kind.PLANET: 1,
 	CelestialBody.Kind.DWARF_PLANET: 2, CelestialBody.Kind.MOON: 3,
 }
-## How long a collision's flash lasts (real seconds) and how far it spreads
-## beyond the body (pixels).
-const FLASH_SECONDS: float = 0.6
-const FLASH_PIXELS: float = 14.0
+## How long the screen shakes after a big effect (seconds).
+const SHAKE_SECONDS: float = 0.3
 ## Rings bigger than this (radius, pixels) are drawn only where they cross
 ## the screen.
 const FRONT_ARC_PIXELS: float = 3000.0
@@ -94,8 +92,9 @@ var _comet_heads: Dictionary[int, Vector2] = {}
 ## per body (empty when it circles nothing).
 var _elements: Array[PackedFloat64Array] = []
 var _changes_seen: int = -1
-## Flashes where something collided: {"body", "age"} (real seconds).
-var _flashes: Array[Dictionary] = []
+## The pixel effects playing (blasts, impacts, the powers).
+var _effects: EffectLayer
+var _effect_count: int = 0
 var _impact_labels: Dictionary[int, String] = {}
 var _shake: float = 0.0
 var _restores_seen: int = 0
@@ -116,6 +115,9 @@ func setup(sim: Simulation) -> void:
 	_orbits = _layer("Orbits")
 	_particles = _layer("Particles")
 	_bodies = _layer("Bodies")
+	_effects = EffectLayer.new()
+	_effects.name = "Effects"
+	add_child(_effects)
 	_overlay = _layer("Overlay")
 	_orbits.draw.connect(_draw_orbits)
 	_particles.draw.connect(_draw_particles)
@@ -218,16 +220,26 @@ func pick(point: Vector2) -> int:
 	return best
 
 
-## A flash at a body (a collision or an impact); a big one also shakes the
-## screen a little.
-func flash(body: int, big: bool) -> void:
-	_flashes.append({"body": body, "age": 0.0})
-	if big:
-		_shake = FLASH_SECONDS * 0.5
+## Plays a pixel effect (data/effects.json) on a body, sized after how big
+## it is drawn; it follows the body. A body already gone plays it where it
+## was. Big effects shake the screen a little.
+func effect(name: StringName, body: int) -> void:
+	var radius: float = float(_radii[body]) if body < _radii.size() else 2.0
+	var x: float = simulation.state.view_pos[body * 3]
+	var y: float = simulation.state.view_pos[body * 3 + 1]
+	var at: Callable = func() -> Vector2:
+		if body < _shown.size() and _shown[body] == 1:
+			return _screen[body]
+		return camera.to_screen(x, y)
+	_effect_count += 1
+	_effects.play(name, PixelEffects.size_for(name, radius), hash([body, _effect_count]), at)
+	if PixelEffects.shakes(name):
+		_shake = SHAKE_SECONDS
 
 
-func active_flashes() -> int:
-	return _flashes.size()
+## The effects playing, by name.
+func effects_playing() -> Array[StringName]:
+	return _effects.playing()
 
 
 ## How many orbits were drawn last frame.
@@ -310,9 +322,6 @@ func _process(delta: float) -> void:
 	if followed != -1:
 		camera.look_at(system.x(followed), system.y(followed))
 	_layout(delta)
-	for item: Dictionary in _flashes:
-		item["age"] = float(item["age"]) + delta
-	_flashes = _flashes.filter(func(item: Dictionary) -> bool: return float(item["age"]) < FLASH_SECONDS)
 	# A little shake, whole pixels only.
 	_shake = maxf(0.0, _shake - delta)
 	position = Vector2(randi_range(-1, 1), randi_range(-1, 1)) if _shake > 0.0 else Vector2.ZERO
@@ -620,7 +629,6 @@ func _draw_overlay() -> void:
 		Rect2(0.0, view.size.y - 44.0, view.size.x, 44.0),
 	]
 	_draw_ghosts()
-	_draw_flashes()
 	if selected != -1 and _shown[selected] == 1:
 		_draw_brackets(_screen[selected], _radii[selected] + 3, Palette.color(&"ui_accent"))
 	# Names never cover a drawn body (discs, rings or glows).
@@ -700,25 +708,6 @@ func _draw_impacts(placed: Array[Rect2]) -> void:
 			_overlay.draw_string(font, at + Vector2.ONE, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.BODY_SIZE, Palette.color(&"ui_shadow"))
 			_overlay.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.BODY_SIZE, Palette.color(&"ui_danger"))
 			break
-
-
-## Each flash: a dithered burst of light growing from the body and fading.
-func _draw_flashes() -> void:
-	for item: Dictionary in _flashes:
-		var body: int = item["body"]
-		if body >= _screen.size():
-			continue
-		var t: float = float(item["age"]) / FLASH_SECONDS
-		var center: Vector2 = _screen[body]
-		var radius: float = _radii[body] + 2.0 + FLASH_PIXELS * t
-		var color: Color = Palette.color(&"white" if t < 0.3 else &"accretion" if t < 0.6 else &"star_k")
-		var count: int = maxi(12, ceili(radius * 2.0))
-		for k: int in count:
-			if (k + int(t * 10.0)) % 2 == 0:
-				var angle: float = TAU * k / count
-				_overlay.draw_rect(Rect2((center + Vector2(cos(angle), sin(angle)) * radius).floor(), Vector2.ONE), color)
-		if t < 0.25:
-			_overlay.draw_circle(center, _radii[body] + 1.0, Palette.color(&"white"))
 
 
 ## A removed or flung body still pulling where the news has not arrived: a

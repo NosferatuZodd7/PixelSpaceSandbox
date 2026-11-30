@@ -86,6 +86,11 @@ There is no map editor: worlds come from the system generator and the presets.
   multiplier below it ("x110"), dashed orbit lines, pixel labels next to bodies,
   clean panels with hard pixel edges. Smooth zoom from a star's surface to the
   whole system and out to the Oort cloud.
+- Effects (the owner's choice, 2026-11, after seeing the VfxSmith library):
+  layered pixel effects with light that adds up on screen (soft stepped
+  glows, halos round sparks and embers), the base colours always from the
+  palette; the biggest events may play free (MIT) original sheets
+  recoloured along palette ramps and continued by our own layers.
 - "Juice": particle debris and flashes on impacts, small screen shake, trajectory
   preview when flinging bodies, gentle ambient music that follows the mood (calm,
   tension, catastrophe), sound effects.

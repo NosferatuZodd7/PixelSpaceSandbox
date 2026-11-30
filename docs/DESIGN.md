@@ -91,7 +91,10 @@ Gradients and soft shapes are drawn with **ordered dithering** (4×4 Bayer
 matrix) between neighbouring palette colours, never with blended in-between
 colours. The exception is the sky backdrop: its nebulae are flat bands of
 palette colour, because a regular grid of dots over the whole view broke up
-what is in front of it (the owner's call).
+what is in front of it (the owner's call). The other is light in effects
+(stars' glows were already additive): glows and halos add up on screen, so
+blended colours appear where light overlaps, and original effect sheets
+keep their soft edges (see "Effects").
 
 ## Code layout and layers
 
@@ -462,8 +465,46 @@ pairs with how close they came (`collision_gaps`).
 Each is reported in `Simulation.events` for notifications. A merger also
 throws up 24 pieces of massless debris from just above the merged body's
 surface, at 0.4 to 1.15 times its escape speed (most fall back, as impacts
-that are not announced), and the view shows a dithered flash there and
-shakes by a pixel for a moment.
+that are not announced), and the view plays an effect there (see
+"Effects") and shakes by a pixel for a moment.
+
+### Effects
+
+Effects are recipes in `data/effects.json`, drawn by `PixelEffects` (a
+pure function: effect, size, age and seed give one frame) and put on
+screen by `EffectLayer`, which follows a body or a point as the camera
+moves. A recipe is a stack of layers, each alive for part of the effect's
+time, with its own easing and colour ramp (hottest colour first, cooling as
+it ages), stepped at 30 frames a second like hand-made pixel animation:
+anticipation, impact, recovery. Layer kinds: discs, rings and tilted rings
+(the dither_ring shader, fading by thinning out), glows, sparks, embers,
+inward streaks, twinkles, lightning arcs, and sprites.
+
+- **Light adds up.** A glow (`assets/shaders/glow.gdshader`, blend add) is
+  brightest in the middle and gone at its radius; its falloff is stepped
+  into six levels with ordered dithering between them, so it stays crisp
+  pixels while reading as soft light. Pixel layers can shed a halo: light
+  on the four pixels beside each pixel (half on the corners), also added.
+  Where light piles up it burns towards white, the look of the VfxSmith
+  originals the owner liked.
+- **Originals, continued.** A sprite layer plays an original sheet from
+  `assets/vfx/<name>/` (VfxSmith's free library, MIT, licence and notice
+  kept beside each) from its first frame to its last over the layer's
+  time, at its own pixel size (never scaled). `assets/shaders/ramp_map`
+  recolours it by brightness along a palette ramp, keeping its shapes and
+  soft edges. Our own layers then continue it: light that floods past it,
+  sparks flung beyond it, a last shell, embers glowing long after.
+- **Which effect.** A merger plays `merge`, `merge_star` when a star or a
+  black hole is in it, `star_collision` when two are (the plasma explosion
+  in starlight); a small body's impact `impact`; a body torn apart `torn`.
+  The powers: placing `birth`, flinging `kick`, deleting `vanish`, or
+  `vanish_star` for a star or a black hole (the implosion in the void's
+  colours). `supernova` is ready for milestone 4.
+- Sizes follow the drawn body (`size`: shares of its radius between a
+  fewest and a most pixels); effects that play an original are sized to
+  it. A frame costs at most 0.21 ms to work out (supernova, 850 pixels).
+- `tools/effects_sheet.gd` draws every effect as a sheet of frames for
+  review.
 
 ### Benchmark
 
@@ -690,3 +731,4 @@ as a final release, each with `PixelSpaceSandbox-<version>-windows.zip`,
 | 24 | A drag released on a body throws into it (aimed with the kernel's prediction, arriving within a month); a click on a body drops onto it; drags are seen from the followed body | 2026-10 |
 | 25 | An aimed throw shows a countdown to its impact under the thrown body (owner's choice) | 2026-10 |
 | 26 | Milestone 3: real presets from the NASA Exoplanet Archive and Wikipedia; scenarios as presets plus changes through the simulation; a seeded generator writing preset data; limits on bodies (64) also for the Cosmos powers; system codes as the spec plus the player's change log, made again at the same moments | 2026-11 |
+| 27 | Effects: layered pixel recipes with light that adds up (stepped, dithered glows and halos); the big events play VfxSmith originals (MIT) recoloured along palette ramps and continued by our layers (owner's request after seeing the library) | 2026-11 |

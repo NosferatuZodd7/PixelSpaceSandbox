@@ -30,6 +30,17 @@ Both fonts are shipped unmodified.
 | Sky backdrop (nebulae, stars) | Generated at run time from a seed (`src/view/sky_generator.gd`) |
 | Planet and moon surfaces | Generated at run time from `data/body_looks.json` (`src/view/surface_maps.gd`) |
 | Planet discs, rings, glows, habitable zone | Drawn by our shaders (`assets/shaders/`) |
+| Pixel effects (explosions, impacts, light) | Recipes in `data/effects.json`, drawn by `src/view/pixel_effects.gd` and our shaders |
+
+## Visual effects
+
+| Effect | Author | Licence | Source | Used for |
+| --- | --- | --- | --- | --- |
+| Plasma explosion (`assets/vfx/plasma_explosion/`) | Patch (VfxSmith), adapting Sprite Fusion's pixel art VFX by Hugo Duprez | MIT — `LICENSE.txt` and `NOTICE.txt` beside it | https://vfxsmith.com/effects/explosions/plasma-explosion/ (free library, `godot.zip`, 2026-11-30) | Two stars meeting, supernova; recoloured at run time along palette ramps |
+| Implosion (`assets/vfx/implosion/`) | Patch (VfxSmith), adapting Sprite Fusion's pixel art VFX by Hugo Duprez | MIT — `LICENSE.txt` and `NOTICE.txt` beside it | https://vfxsmith.com/effects/explosions/implosion/ (free library, `godot.zip`, 2026-11-30) | A star or a black hole taken away; recoloured at run time |
+
+The sheets and their frame data are shipped unmodified; the Godot scene,
+resource and script in the packages are not used.
 
 ## Astronomical data
 

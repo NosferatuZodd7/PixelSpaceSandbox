@@ -327,11 +327,27 @@ func test_undo_and_the_timeline_bar() -> void:
 	assert_true(simulation.clock.paused, "and waits there")
 
 
+## The blast fits who met: a planet falling into the Sun is a blast in
+## starlight; two stars meeting play the plasma explosion.
+func test_stars_meeting_play_the_biggest_blast() -> void:
+	var simulation: Simulation = _simulation()
+	var bodies: int = simulation.system.size()
+	await _choose("sun_like_star")
+	_click(_empty_point())
+	await wait_frames(2)
+	simulation.merge(_index(&"sun"), _index(&"jupiter"), "FRONT_MERGED")
+	await wait_frames(2)
+	assert_eq(_view.effects_playing().back(), &"merge_star", "Jupiter falls into the Sun")
+	simulation.merge(_index(&"sun"), bodies, "FRONT_MERGED")
+	await wait_frames(2)
+	assert_eq(_view.effects_playing().back(), &"star_collision", "two stars meet")
+
+
 func test_a_collision_flashes() -> void:
 	var simulation: Simulation = _simulation()
 	simulation.merge(_index(&"earth"), _index(&"mars"), "FRONT_MERGED")
 	await wait_frames(2)
-	assert_true(_view.active_flashes() > 0, "a flash where they met")
+	assert_eq(_view.effects_playing(), [&"merge"] as Array[StringName], "a blast where they met")
 	simulation.clock.use_preset("4")
 	simulation.clock.paused = false
 	await wait_frames(30)
@@ -543,3 +559,26 @@ func test_bodies_cannot_be_added_past_the_limit() -> void:
 	assert_eq(simulation.system.size(), limit, "no more than %d bodies" % limit)
 	var feed: NotificationFeed = _screen.get_node("UI/Root/Notifications")
 	assert_true(feed.texts().size() > 0 and feed.texts()[-1].contains(str(limit)), "the player is told: %s" % feed.texts())
+
+
+## Each Cosmos power plays its effect: a new body appears in a burst, a flung
+## one gets a kick, a deleted one vanishes.
+func test_powers_play_their_effects() -> void:
+	var simulation: Simulation = _simulation()
+	await _choose("rocky_planet")
+	_click(_empty_point())
+	await wait_frames(1)
+	assert_eq(_view.effects_playing(), [&"birth"] as Array[StringName], "a burst where the planet appears")
+	var mars: int = _index(&"mars")
+	await _choose("fling")
+	await _drag(_view.screen_position(mars), _view.screen_position(mars) + Vector2(30, 0))
+	await wait_frames(1)
+	assert_eq(_view.effects_playing(), [&"birth", &"kick"] as Array[StringName], "a kick where Mars is flung")
+	await _choose("delete")
+	_click(_view.screen_position(_index(&"jupiter")))
+	await wait_frames(1)
+	assert_eq(_view.effects_playing(), [&"birth", &"kick", &"vanish"] as Array[StringName], "Jupiter vanishes")
+	assert_false(simulation.is_present(_index(&"jupiter")), "and is gone")
+	_click(_view.screen_position(_index(&"sun")))
+	await wait_frames(1)
+	assert_eq(_view.effects_playing().back(), &"vanish_star", "a star implodes as it is taken away")

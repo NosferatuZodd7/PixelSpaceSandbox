@@ -88,6 +88,12 @@ func _ready() -> void:
 	_toolbar.power_changed.connect(_powers.set_power)
 	_powers.cancelled.connect(_toolbar.cancel_power)
 	_powers.refused.connect(func(text: String) -> void: _notifications.push(text, -1))
+	_powers.used.connect(func(power: Dictionary, body: int) -> void:
+		var played: StringName = {"place": &"birth", "fling": &"kick", "delete": &"vanish"}.get(str(power.get("action", "")), &"")
+		if played == &"vanish" and _is_stellar(body):
+			played = &"vanish_star"
+		if not played.is_empty():
+			_view.effect(played, body))
 	_counter.clock = simulation.clock
 	_counter.simulation = simulation
 	_counter.refresh()
@@ -121,7 +127,7 @@ func _announce_events() -> void:
 		var body: int = event["body"]
 		if event["kind"] == "impact" and simulation.state.p_kind[event["particle"]] == Gravity.ParticleKind.DEBRIS:
 			continue
-		_view.flash(body, event["kind"] != "impact")
+		_view.effect(_effect_for(event), body)
 		if event["kind"] != "impact" and _view.followed == int(event["other"]):
 			# The followed body was taken in or torn apart: follow what is left.
 			_view.follow(body)
@@ -148,6 +154,25 @@ func _announce_events() -> void:
 					var text: String = Format.tr_units("NOTE_IMPACT", who) if hits == 1 else tr("NOTE_IMPACTS") % [Format.number(hits), who]
 					_notifications.push(text, body, key)
 	simulation.events.clear()
+
+
+## The effect an event plays: a blast (in starlight when a star or a black
+## hole is in it, the plasma explosion when two are), a body torn apart, or a
+## small body's impact.
+func _effect_for(event: Dictionary) -> StringName:
+	match str(event["kind"]):
+		"impact":
+			return &"impact"
+		"disrupt":
+			return &"torn"
+	var stellar: int = int(_is_stellar(event["body"])) + int(_is_stellar(event["other"]))
+	return [&"merge", &"merge_star", &"star_collision"][stellar]
+
+
+## Whether a body is a star or a black hole.
+func _is_stellar(index: int) -> bool:
+	var b: CelestialBody = simulation.system.body(index)
+	return b.is_star() or b.kind == CelestialBody.Kind.BLACK_HOLE
 
 
 ## After going back in time: nothing travels any more, so smart time and
