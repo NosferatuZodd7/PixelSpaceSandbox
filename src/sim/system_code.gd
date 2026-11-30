@@ -12,7 +12,7 @@ extends RefCounted
 const PREFIX: String = "PSS1-"
 ## The biggest unpacked code accepted (bytes).
 const MAX_SIZE: int = 1 << 22
-const OPS: PackedStringArray = ["place", "remove", "fling", "become", "pulse", "light", "collisions", "gravity"]
+const OPS: PackedStringArray = ["place", "remove", "fling", "become", "pulse", "light", "collisions", "gravity", "ageing"]
 
 
 static func encode(spec: Dictionary, start: float, changes: Array[Dictionary]) -> String:
@@ -111,6 +111,8 @@ static func _make(simulation: Simulation, change: Dictionary) -> bool:
 			simulation.set_light_slowdown(INF if bool(change.get("instant", false)) else float(change["factor"]))
 		"collisions":
 			simulation.set_collisions(bool(change.get("on", true)))
+		"ageing":
+			simulation.set_ageing(bool(change.get("on", true)))
 		"gravity":
 			if not _finite([change.get("scale")]) or float(change["scale"]) <= 0.0:
 				return false

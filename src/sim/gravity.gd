@@ -39,7 +39,7 @@ const ELEMENT_SIZE: int = 12
 const ETA: float = 0.025
 ## Steps are powers of two of this unit: 2^-40 years, about 29 µs.
 const UNIT: float = 1.0 / 1099511627776.0
-const MAX_LEVEL: int = 42
+const MAX_LEVEL: int = 60
 ## A particle steps at most once every 2^this global steps.
 const PARTICLE_MAX_LEVEL: int = 16
 ## An asleep particle wakes within this many Hill radii of a body.

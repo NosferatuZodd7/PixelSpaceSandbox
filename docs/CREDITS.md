@@ -72,3 +72,4 @@ Kepler's third law for the masses given.
 | HR 8799 and its planets (Nguyen et al. 2026; radii Nasedkin et al. 2024), its dust belts (Marois et al. 2011) | English Wikipedia, *HR 8799* |
 | Sirius A and B and their orbit (Bond et al. 2017) | English Wikipedia, *Sirius* |
 | The Sun as a red giant (the "what if?") | Sackmann, Boothroyd & Kraemer 1993, *Our Sun. III* |
+| Stellar evolution tracks (`data/stellar_tracks.json`) | The Sun's track: Sackmann, Boothroyd & Kraemer 1993, *Our Sun. III*; main-sequence lifetimes and the mass–luminosity law: standard textbook fits; white dwarf masses: Cummings et al. 2018 (initial–final mass relation); white dwarf cooling: Mestel's law |

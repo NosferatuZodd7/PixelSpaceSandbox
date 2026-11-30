@@ -75,6 +75,8 @@ private:
 	// per body, its mass plus its direct moons on rails (when free); and its
 	// offset from that shared centre.
 	std::vector<double> rel, group_mass, off;
+	// Per rails body, the body at the top of its chain of parents on rails.
+	std::vector<int64_t> top;
 	std::vector<int32_t> queue;
 	size_t queue_head = 0;
 	double queue_limit = 0.0;
@@ -108,12 +110,16 @@ private:
 	static double clearance(const GravityState &s, int64_t i, int64_t p);
 	void sweep_bodies(GravityState &s, PackedInt32Array &collisions);
 	void prepare_tides(const GravityState &s);
+	void fill_final_mass(const GravityState &s);
 	double tidal_limit(int64_t i, int64_t j) const;
 	bool touches_body(const GravityState &s, double x, double y, double z, int64_t skip) const;
 
 	double start_particle(GravityState &s, int64_t p);
 	double step_particles(GravityState &s, double h, PackedInt32Array &impacts, PackedFloat64Array &impact_data);
-	bool try_sleep(GravityState &s, int64_t p);
+	bool try_sleep(GravityState &s, int64_t p, bool forced = false);
+	bool keeps_its_conic(const GravityState &s, int64_t p) const;
+	bool swallowed(const GravityState &s, int64_t p) const;
+	static double check_interval(const GravityState &s);
 	int64_t primary_for(const GravityState &s, double x, double y, double z) const;
 	void build_queue(const GravityState &s, double t_target);
 	void run_checks(GravityState &s);

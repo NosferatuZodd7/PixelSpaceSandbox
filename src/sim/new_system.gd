@@ -120,7 +120,7 @@ static func _place(simulation: Simulation, change: Dictionary, powers: Array[Dic
 	if power.is_empty() or at.size() != 2:
 		errors.append("cannot place %s" % JSON.stringify(change))
 		return
-	var body: CelestialBody = PowerCatalog.make_body(power, simulation.system)
+	var body: CelestialBody = PowerCatalog.make_body(power, simulation.system, simulation.clock.time)
 	var point: PackedFloat64Array = simulation.point_in_plane(float(at[0]), float(at[1]))
 	var v: PackedFloat64Array
 	if change.has("towards_au"):

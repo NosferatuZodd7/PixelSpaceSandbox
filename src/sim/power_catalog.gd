@@ -43,8 +43,9 @@ static func parse(data: Variant) -> Dictionary:
 
 
 ## A new body for a "place" power, numbered after the bodies with the same
-## name already in the system ("Star 3"), with an id of its own.
-static func make_body(power: Dictionary, system: StarSystem) -> CelestialBody:
+## name already in the system ("Star 3"), with an id of its own; a star
+## starts ageing at time t (years since J2000).
+static func make_body(power: Dictionary, system: StarSystem, t: float = 0.0) -> CelestialBody:
 	var fields: Dictionary = power["body"]
 	var b: CelestialBody = CelestialBody.new()
 	b.kind = PresetLoader.KINDS[str(fields["kind"])]
@@ -56,6 +57,8 @@ static func make_body(power: Dictionary, system: StarSystem) -> CelestialBody:
 	b.albedo = clampf(_number(fields, "albedo", 0.3), 0.0, 1.0)
 	b.rotation_hours = _number(fields, "rotation_hours", 24.0)
 	b.look = StringName(str(fields.get("look", "")))
+	if b.is_star() and fields.has("age_gyr"):
+		StellarEvolution.fit(b, _number(fields, "age_gyr", 0.0) * 1e9, t, _number(fields, "initial_mass_suns", 0.0))
 	var number: int = 1
 	for other: CelestialBody in system.bodies:
 		if other.name_key == b.name_key:

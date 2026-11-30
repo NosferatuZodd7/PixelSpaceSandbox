@@ -27,6 +27,10 @@ const INTERCEPT_MAX_FLIGHT: float = 30.0 / Units.YEAR_DAYS
 ## The ring a torn planet or moon leaves, banded like Saturn's: each band's
 ## start and end (shares of the ring's width) and how dense it is, with a
 ## gap like the Cassini division.
+## A star's ageing is news in steps: when its light or size has changed
+## by this share since the last, its mass by AGEING_MASS_STEP, or its phase.
+const AGEING_STEP: float = 0.05
+const AGEING_MASS_STEP: float = 0.01
 const RING_BANDS: Array[Vector3] = [Vector3(0.0, 0.28, 0.3), Vector3(0.28, 0.69, 0.85), Vector3(0.77, 1.0, 0.6)]
 
 var system: StarSystem
@@ -50,6 +54,8 @@ var events: Array[Dictionary] = []
 ## Counts the changes made to the system (places, removals, flings), so
 ## views know when to redraw what they cache.
 var changes: int = 0
+## World law: stars age (StellarEvolution); on unless switched off.
+var ageing: bool = true
 ## Named small bodies (comets): particle index by name key.
 var particle_names: Dictionary[String, int] = {}
 ## When true, each change the player makes keeps a copy of the system as it
@@ -81,6 +87,9 @@ var change_log: Array[Dictionary] = []
 var light_speed: float = Units.C
 
 var _core: Object
+## When each ageing star is next due to change: index -> time (years);
+## worked out again after any change.
+var _ageing_due: Dictionary[int, float] = {}
 
 
 func _init(star_system: StarSystem, sim_clock: SimClock) -> void:
@@ -144,16 +153,26 @@ func leave_pristine() -> PackedFloat64Array:
 
 ## Advances by a real duration (seconds) at the clock's speed.
 func advance(real_seconds: float) -> void:
+	if not clock.paused:
+		state.rails_tau = clock.speed() * FRAME_SECONDS / TARGET_STEPS / Gravity.ETA / Units.YEAR_SECONDS
 	if state.pristine:
-		clock.advance(real_seconds)
-		system.place_on_orbits(clock.time)
-		_copy_rails_into_state()
-		if state.particle_count() > 0:
+		var target: float = clock.time + clock.advance(real_seconds)
+		_age_on_orbits(target)
+		if state.pristine:
+			clock.time = target
+			system.place_on_orbits(clock.time)
+			_copy_rails_into_state()
+			if state.particle_count() > 0:
+				_core.call(&"preview", state, clock.time)
+		else:
+			# A star lost mass on the way: from then on, gravity.
+			lagging = not _run_to(target, max_steps_per_frame, max_usec_per_frame)
+			clock.time = state.time if lagging else target
 			_core.call(&"preview", state, clock.time)
+			_show_view()
 	else:
 		lagging = false
 		if not clock.paused:
-			state.rails_tau = clock.speed() * FRAME_SECONDS / TARGET_STEPS / Gravity.ETA / Units.YEAR_SECONDS
 			var target: float = clock.time + real_seconds * clock.years_per_second()
 			lagging = not _run_to(target, max_steps_per_frame, max_usec_per_frame)
 			clock.time = state.time if lagging else target
@@ -170,6 +189,13 @@ func advance(real_seconds: float) -> void:
 func set_light_slowdown(factor: float) -> void:
 	light_speed = INF if is_inf(factor) else Units.C / factor
 	_log({"op": "light", "factor": 1.0 if is_inf(factor) else factor, "instant": is_inf(factor)})
+
+
+## World law: whether stars age.
+func set_ageing(on: bool) -> void:
+	ageing = on
+	_ageing_due.clear()
+	_log({"op": "ageing", "on": on})
 
 
 ## World law: whether bodies that touch merge (and come apart inside Roche
@@ -208,7 +234,7 @@ func snapshot(label_key: String) -> Dictionary:
 		"label_key": label_key, "time": clock.time, "state": state.copy(), "bodies": bodies,
 		"positions": system.positions.duplicate(), "velocities": system.velocities.duplicate(),
 		"fronts": news, "particle_names": particle_names.duplicate(), "light_speed": light_speed,
-		"impacts": expected_impacts.duplicate(true), "log_size": change_log.size(),
+		"impacts": expected_impacts.duplicate(true), "log_size": change_log.size(), "ageing": ageing,
 	}
 
 
@@ -229,6 +255,8 @@ func restore(snapshot: Dictionary) -> void:
 		expected_impacts.append(impact.duplicate())
 	change_log.resize(mini(int(snapshot.get("log_size", change_log.size())), change_log.size()))
 	light_speed = snapshot["light_speed"]
+	ageing = snapshot.get("ageing", true)
+	_ageing_due.clear()
 	clock.time = snapshot["time"]
 	alternative = null
 	alternative_front = null
@@ -427,6 +455,7 @@ func _absorb(big: int, small: int, label_key: String, label_body: int, grow: boo
 		merged.append(lerpf(state.vel[bb + k], state.vel[bs + k], share))
 	var keeper: CelestialBody = system.body(big)
 	var absorbed: CelestialBody = system.body(small)
+	var keeper_age: float = state.time - float(keeper.evolution.get("born", 0.0))
 	var light: float = state.final_light(big)
 	if keeper.kind == CelestialBody.Kind.BLACK_HOLE:
 		light = 0.0
@@ -462,6 +491,9 @@ func _absorb(big: int, small: int, label_key: String, label_body: int, grow: boo
 	keeper.mass = total
 	keeper.radius = radius
 	keeper.luminosity = light
+	if not keeper.evolution.is_empty():
+		# It goes on ageing as what it now is.
+		StellarEvolution.fit(keeper, keeper_age, state.time, float(keeper.evolution["initial_mass"]) + m_small)
 	for child: int in state.body_count():
 		if state.parent[child] == small:
 			state.parent[child] = big
@@ -905,6 +937,8 @@ func emit_front(
 ## forward, step by step, with no limit on the work.
 func set_time(t: float) -> void:
 	if state.pristine:
+		_age_on_orbits(t)
+	if state.pristine:
 		clock.time = t
 		system.place_on_orbits(t)
 		_copy_rails_into_state()
@@ -1010,7 +1044,8 @@ func _run_to(target: float, max_steps: int, max_usec: int) -> bool:
 	var steps_left: int = max_steps
 	while true:
 		var spent: int = Time.get_ticks_usec() - started
-		var result: Dictionary = _core.call(&"advance", state, target, steps_left, maxi(max_usec - spent, 0))
+		var due: float = _next_ageing()
+		var result: Dictionary = _core.call(&"advance", state, minf(target, due), steps_left, maxi(max_usec - spent, 0))
 		var status: int = int(result["status"])
 		steps_left -= int(result["steps"])
 		if status == Gravity.Status.EVENTS:
@@ -1033,8 +1068,119 @@ func _run_to(target: float, max_steps: int, max_usec: int) -> bool:
 			if steps_left <= 0 or Time.get_ticks_usec() - started > max_usec:
 				return state.time + Gravity.step_size(state.level) > target
 			continue
-		return status != Gravity.Status.BUDGET
+		if status == Gravity.Status.BUDGET:
+			return false
+		if due > target:
+			return true
+		# As near the moment a star changes as whole steps allow.
+		_age_stars(due)
 	return true
+
+
+## Stars age while the system still runs on its original orbits, up to
+## time t, each change at its own moment. Stops early if a star loses mass:
+## the system then runs on gravity (and the state is at that moment).
+func _age_on_orbits(t: float) -> void:
+	while state.pristine:
+		var due: float = _next_ageing()
+		if due > t:
+			return
+		clock.time = due
+		system.place_on_orbits(due)
+		_copy_rails_into_state()
+		_age_stars(due)
+
+
+## The soonest moment a star is due to change (INF when none ages).
+func _next_ageing() -> float:
+	if not ageing:
+		return INF
+	var soonest: float = INF
+	for i: int in system.size():
+		var b: CelestialBody = system.body(i)
+		if b.evolution.is_empty() or not is_present(i):
+			continue
+		if not _ageing_due.has(i):
+			_ageing_due[i] = _due(b)
+		soonest = minf(soonest, _ageing_due[i])
+	return soonest
+
+
+## When a star will next have changed enough to be news: searched from the
+## moment its values are from (so the answer does not depend on when it is
+## asked), doubling, then halving the gap.
+static func _due(b: CelestialBody) -> float:
+	var from: float = float(b.evolution["applied"])
+	var now: Dictionary = StellarEvolution.state_of(b, from)
+	var low: float = 0.0
+	var high: float = 1e-6 * StellarEvolution.lifetime(float(b.evolution["initial_mass"]))
+	while not _differs(StellarEvolution.state_of(b, from + high), now):
+		low = high
+		high *= 2.0
+		if high > 1e13:
+			return INF
+	for k: int in 40:
+		var middle: float = 0.5 * (low + high)
+		if _differs(StellarEvolution.state_of(b, from + middle), now):
+			high = middle
+		else:
+			low = middle
+	return from + high
+
+
+static func _differs(a: Dictionary, b: Dictionary) -> bool:
+	if a["phase"] != b["phase"]:
+		return true
+	for key: String in ["luminosity", "radius"]:
+		var before: float = b[key]
+		if (before == 0.0) != (float(a[key]) == 0.0) or (before > 0.0 and absf(float(a[key]) / before - 1.0) > AGEING_STEP):
+			return true
+	return absf(float(a["mass"]) / float(b["mass"]) - 1.0) > AGEING_MASS_STEP
+
+
+## Every star due by time due becomes what its age makes it: its new
+## light and mass are news travelling at c, its size changes at once, what
+## rides a conic around it widens as it loses mass, and a new phase is an
+## event.
+func _age_stars(due: float) -> void:
+	for i: int in system.size():
+		if not _ageing_due.has(i) or _ageing_due[i] > due or not is_present(i):
+			continue
+		# What it is at its own moment, which the last whole step may fall just
+		# short of (a sudden change such as the helium flash must happen).
+		var t: float = maxf(_ageing_due[i], state.time)
+		var old: CelestialBody = system.body(i)
+		var was: Dictionary = StellarEvolution.state_of(old, float(old.evolution["applied"]))
+		var now: Dictionary = StellarEvolution.state_of(old, t)
+		var into: CelestialBody = old.copy()
+		into.luminosity = now["luminosity"]
+		into.radius = now["radius"]
+		into.temperature = now["temperature"]
+		into.mass = now["mass"]
+		into.look = now["look"]
+		into.kind = now["kind"]
+		into.evolution["applied"] = t
+		var old_mass: float = state.final_mass(i)
+		var mass_change: float = into.mass - old_mass
+		var light_change: float = into.luminosity - state.final_light(i)
+		if mass_change != 0.0 and state.pristine:
+			leave_pristine()
+		var b: int = i * 3
+		var front: int = emit_front(state.pos[b], state.pos[b + 1], state.pos[b + 2], true, mass_change != 0.0, "FRONT_AGED", i)
+		_change_mass(i, front, mass_change)
+		_change_light(i, front, light_change)
+		if mass_change != 0.0:
+			# At the state's own time, where the kernel places what rides rails.
+			state.adapt_orbits_around(i, old_mass, into.mass, state.time)
+		state.radius[i] = into.radius
+		system.bodies[i] = into
+		if now["phase"] != was["phase"]:
+			events.append({"kind": "phase", "body": i, "phase": now["phase"], "time": t})
+		changes += 1
+		state.acc_valid = false
+		if front >= 0:
+			_core.call(&"schedule_front", state, front)
+	_ageing_due.clear()
 
 
 ## Leaves a ghost of a body on its old path, as the far side of the system
@@ -1149,6 +1295,7 @@ func _free_from_rails(index: int) -> void:
 
 func _after_change(front: int) -> void:
 	changes += 1
+	_ageing_due.clear()
 	if _alternative_pending:
 		_alternative_pending = false
 		alternative_front = fronts[front] if front >= 0 else null

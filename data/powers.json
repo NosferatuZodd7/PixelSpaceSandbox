@@ -10,6 +10,7 @@
 			"hint_key": "POWER_PLACE_HINT",
 			"body": {
 				"kind": "star",
+				"age_gyr": 4.6,
 				"mass_suns": 1.0,
 				"radius_km": 695700,
 				"luminosity_lsun": 1.0,
@@ -28,6 +29,7 @@
 			"hint_key": "POWER_PLACE_HINT",
 			"body": {
 				"kind": "star",
+				"age_gyr": 5.0,
 				"mass_suns": 0.2,
 				"radius_km": 150000,
 				"luminosity_lsun": 0.005,
@@ -46,6 +48,7 @@
 			"hint_key": "POWER_PLACE_HINT",
 			"body": {
 				"kind": "star",
+				"age_gyr": 0.005,
 				"mass_suns": 8.0,
 				"radius_km": 2800000,
 				"luminosity_lsun": 3000,
@@ -64,6 +67,8 @@
 			"hint_key": "POWER_PLACE_HINT",
 			"body": {
 				"kind": "star",
+				"age_gyr": 1.5,
+				"initial_mass_suns": 3.0,
 				"mass_suns": 0.6,
 				"radius_km": 8700,
 				"luminosity_lsun": 0.003,

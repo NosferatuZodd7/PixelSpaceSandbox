@@ -2,7 +2,8 @@ class_name WorldLawsPanel
 extends PanelContainer
 ## The rules of this universe, changed while it runs: the speed of light
 ## (real, slower as clearly marked fiction, or instant as in a classic
-## sandbox), whether bodies collide, and how strong gravity is. Opened from
+## sandbox), whether bodies collide, how strong gravity is, and whether
+## stars age. Opened from
 ## the Tools tab; Esc or Back closes it.
 
 signal closed
@@ -89,6 +90,9 @@ func _build_rows() -> void:
 	_add_row("LAW_GRAVITY", ["x0.5", "x1", "x2"], false,
 		func() -> int: return GRAVITY_SCALES.find(simulation.state.g_scale),
 		func(index: int) -> void: simulation.set_gravity_scale(GRAVITY_SCALES[index]))
+	_add_row("LAW_AGEING", ["LAW_ON", "LAW_OFF"], true,
+		func() -> int: return 0 if simulation.ageing else 1,
+		func(index: int) -> void: simulation.set_ageing(index == 0))
 
 
 func _light_index() -> int:

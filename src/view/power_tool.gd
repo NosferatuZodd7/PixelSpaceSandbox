@@ -191,7 +191,7 @@ func _place(at: Vector2, drag: Vector2) -> void:
 	if present >= limit:
 		refused.emit(Format.tr_units("POWER_BODY_LIMIT", str(limit)))
 		return
-	var body: CelestialBody = PowerCatalog.make_body(_power, simulation.system)
+	var body: CelestialBody = PowerCatalog.make_body(_power, simulation.system, simulation.clock.time)
 	var launch: PackedFloat64Array = _launch(at, drag, body)
 	var index: int = simulation.place_body(
 		body, launch[0], launch[1], launch[2], launch[3], launch[4], launch[5], "FRONT_PLACED"
@@ -316,7 +316,7 @@ func _draw() -> void:
 		"place":
 			var at: Vector2 = _press_at if _pressed else _hover
 			var drag: Vector2 = (_hover - _press_at) if _pressed else Vector2.ZERO
-			var body: CelestialBody = PowerCatalog.make_body(_power, simulation.system)
+			var body: CelestialBody = PowerCatalog.make_body(_power, simulation.system, simulation.clock.time)
 			var target: int = view.pick(_hover)
 			if target != -1:
 				# Aimed at a body: it will be hit.

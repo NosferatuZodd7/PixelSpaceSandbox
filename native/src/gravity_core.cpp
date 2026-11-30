@@ -30,7 +30,7 @@ constexpr int64_t BUDGET = 2;
 constexpr int64_t ES = 12;
 constexpr double ETA = 0.025;
 constexpr double UNIT = 1.0 / 1099511627776.0;
-constexpr int64_t MAX_LEVEL = 42;
+constexpr int64_t MAX_LEVEL = 60;
 constexpr int64_t PARTICLE_MAX_LEVEL = 16;
 constexpr double WAKE_HILL = 3.0;
 constexpr double WAKE_REACH = 0.5;
@@ -42,8 +42,8 @@ constexpr double WAKE_HILL_SHARE = 0.5;
 constexpr double FRONT_WAKE_RATIO = 1e-6;
 constexpr double TIDAL_FACTOR = 2.0;
 constexpr int64_t MAINTENANCE_STEPS = 64;
-constexpr double RAILS_MAX_MASS = 0.01;
 constexpr double MAX_CHECK_INTERVAL = 0.25;
+constexpr double CHECK_RAILS_SHARE = 8.0;
 constexpr int64_t SLEEP_CHECK_STEPS = 32;
 constexpr double WAKE_TIDAL = 0.01;
 constexpr double LN2 = 0.6931471805599453;
@@ -490,8 +490,8 @@ Dictionary GravityCore::run(GravityState &s, double p_target, int64_t p_max_step
 	int64_t steps = 0;
 	woken = 0;
 	slept = 0;
-	prepare(s);
 	prepare_tides(s);
+	prepare(s);
 	build_queue(s, p_target);
 	while (true) {
 		double h = step_size(s.level);
@@ -602,6 +602,12 @@ void GravityCore::prepare(GravityState &s) {
 		s.p_next.resize(s.p_mode.size());
 		for (size_t p = old; p < s.p_mode.size(); p++) {
 			s.p_next[p] = s.time;
+		}
+	}
+	double latest = s.time + check_interval(s);
+	for (int64_t p = 0; p < s.particles(); p++) {
+		if (s.p_mode[p] == ASLEEP && s.p_next[p] > latest) {
+			s.p_next[p] = latest;
 		}
 	}
 	build_delta_index(s);
@@ -802,7 +808,7 @@ double GravityCore::body_forces(GravityState &s, double t) {
 		double xi = pos[bi];
 		double yi = pos[bi + 1];
 		double zi = pos[bi + 2];
-		bool head = mi == FREE && group_mass[i] > mass[i];
+		bool head = mi == FREE && group_mass[i] > final_mass[i];
 		int64_t mask = simple ? 0 : mask_at(s, xi, yi, zi);
 		double ax = 0.0;
 		double ay = 0.0;
@@ -812,7 +818,7 @@ double GravityCore::body_forces(GravityState &s, double t) {
 				continue;
 			}
 			int32_t mj = mode[j];
-			if (mj == GONE || (mi == GHOST && mj == GHOST) || (head && mj == RAILS && s.parent[j] == i)) {
+			if (mj == GONE || (mi == GHOST && mj == GHOST) || (head && mj == RAILS && top[j] == i)) {
 				continue;
 			}
 			double m = simple ? mass[j] : felt_mass(s, j, mask);
@@ -848,18 +854,18 @@ double GravityCore::body_forces(GravityState &s, double t) {
 			}
 		}
 		if (head) {
-			ax *= mass[i];
-			ay *= mass[i];
-			az *= mass[i];
+			ax *= final_mass[i];
+			ay *= final_mass[i];
+			az *= final_mass[i];
 			for (int64_t c = 0; c < n; c++) {
-				if (mode[c] != RAILS || s.parent[c] != i || mass[c] == 0.0) {
+				if (mode[c] != RAILS || top[c] != i || final_mass[c] == 0.0) {
 					continue;
 				}
 				double pull[3];
 				pull_on_moon(s, c, i, soften, simple, pull);
-				ax += mass[c] * pull[0];
-				ay += mass[c] * pull[1];
-				az += mass[c] * pull[2];
+				ax += final_mass[c] * pull[0];
+				ay += final_mass[c] * pull[1];
+				az += final_mass[c] * pull[2];
 			}
 			ax /= group_mass[i];
 			ay /= group_mass[i];
@@ -887,7 +893,7 @@ void GravityCore::pull_on_moon(const GravityState &s, int64_t c, int64_t head, b
 	double az = 0.0;
 	for (int64_t j = 0; j < n; j++) {
 		int32_t mj = mode[j];
-		if (j == c || j == head || mj == GONE || (mj == RAILS && s.parent[j] == head)) {
+		if (j == c || j == head || mj == GONE || (mj == RAILS && top[j] == head)) {
 			continue;
 		}
 		double m = simple ? s.mass[j] : felt_mass(s, j, mask);
@@ -972,22 +978,39 @@ void GravityCore::place_rails(GravityState &s, double t, std::vector<double> &po
 	int64_t n = s.n();
 	const int32_t *mode = s.mode.data();
 	rel.resize(n * 6);
-	group_mass = s.mass;
+	fill_final_mass(s);
+	group_mass = final_mass;
 	off.assign(n * 6, 0.0);
+	top.assign(n, -1);
+	for (int64_t i = 0; i < n; i++) {
+		if (mode[i] == RAILS) {
+			double state[6];
+			state_from_element_set(s.rail.data() + i * ES, t, state);
+			for (int k = 0; k < 6; k++) {
+				rel[i * 6 + k] = state[k];
+			}
+		}
+	}
 	for (int64_t i = 0; i < n; i++) {
 		if (mode[i] != RAILS) {
 			continue;
 		}
-		double state[6];
-		state_from_element_set(s.rail.data() + i * ES, t, state);
+		double chain[6];
 		for (int k = 0; k < 6; k++) {
-			rel[i * 6 + k] = state[k];
+			chain[k] = rel[i * 6 + k];
 		}
 		int64_t p = s.parent[i];
-		if (p >= 0 && mode[p] == FREE) {
-			group_mass[p] += s.mass[i];
+		while (p >= 0 && mode[p] == RAILS) {
 			for (int k = 0; k < 6; k++) {
-				off[p * 6 + k] -= s.mass[i] * state[k];
+				chain[k] += rel[p * 6 + k];
+			}
+			p = s.parent[p];
+		}
+		top[i] = p;
+		if (p >= 0 && mode[p] == FREE) {
+			group_mass[p] += final_mass[i];
+			for (int k = 0; k < 6; k++) {
+				off[p * 6 + k] -= final_mass[i] * chain[k];
 			}
 		}
 	}
@@ -995,7 +1018,7 @@ void GravityCore::place_rails(GravityState &s, double t, std::vector<double> &po
 		std::fill(s.offset.begin(), s.offset.end(), 0.0);
 	}
 	for (int64_t p = 0; p < n; p++) {
-		if (mode[p] != FREE || group_mass[p] <= s.mass[p]) {
+		if (mode[p] != FREE || group_mass[p] <= final_mass[p]) {
 			continue;
 		}
 		int64_t b = p * 3;
@@ -1107,12 +1130,16 @@ void GravityCore::sweep_bodies(GravityState &s, PackedInt32Array &collisions) {
 	}
 }
 
-void GravityCore::prepare_tides(const GravityState &s) {
-	int64_t n = s.n();
+void GravityCore::fill_final_mass(const GravityState &s) {
 	final_mass = s.mass;
 	for (size_t d = 0; d < s.delta_body.size(); d++) {
 		final_mass[s.delta_body[d]] += s.delta_mass[d];
 	}
+}
+
+void GravityCore::prepare_tides(const GravityState &s) {
+	int64_t n = s.n();
+	fill_final_mass(s);
 	mass_root.assign(n, 0.0);
 	tidal_scale.assign(n, 0.0);
 	for (int64_t i = 0; i < n; i++) {
@@ -1275,8 +1302,9 @@ double GravityCore::step_particles(GravityState &s, double h, PackedInt32Array &
 		}
 		s.p_level[p] = (int32_t)level;
 		tau_min = minf(tau_min, tau);
-		if (t1 >= s.p_next[p]) {
-			if (!try_sleep(s, p)) {
+		bool deep = tau < s.rails_tau;
+		if (t1 >= s.p_next[p] || deep) {
+			if (!try_sleep(s, p, deep) && t1 >= s.p_next[p]) {
 				s.p_next[p] = t1 + SLEEP_CHECK_STEPS * step_size(s.level) * (double)((int64_t)1 << level);
 			}
 		}
@@ -1284,8 +1312,8 @@ double GravityCore::step_particles(GravityState &s, double h, PackedInt32Array &
 	return tau_min;
 }
 
-bool GravityCore::try_sleep(GravityState &s, int64_t p) {
-	if (!s.delta_body.empty()) {
+bool GravityCore::try_sleep(GravityState &s, int64_t p, bool forced) {
+	if (!forced && !s.delta_body.empty()) {
 		return false;
 	}
 	int64_t b = p * 3;
@@ -1308,17 +1336,17 @@ bool GravityCore::try_sleep(GravityState &s, int64_t p) {
 				mu, s.time, elements)) {
 		return false;
 	}
-	if (elements[0] <= 0.0 || elements[1] > 0.98) {
+	if (!forced && (elements[0] <= 0.0 || elements[1] > 0.98)) {
 		return false;
 	}
 	if (elements[0] * (1.0 - elements[1]) < 3.0 * s.radius[primary]) {
 		return false;
 	}
-	if (s.hill[primary] < INF && elements[0] * (1.0 + elements[1]) > SLEEP_HILL_SHARE * s.hill[primary]) {
+	if (!forced && s.hill[primary] < INF && elements[0] * (1.0 + elements[1]) > SLEEP_HILL_SHARE * s.hill[primary]) {
 		return false;
 	}
 	std::vector<int32_t> up = ancestors(s, primary);
-	for (int64_t j = 0; j < s.n(); j++) {
+	for (int64_t j = 0; j < (forced ? 0 : s.n()); j++) {
 		if (j == primary || s.mode[j] == GONE || s.mode[j] == GHOST || contains(up, (int32_t)j)) {
 			continue;
 		}
@@ -1404,12 +1432,44 @@ void GravityCore::run_checks(GravityState &s) {
 		if (s.p_mode[p] != ASLEEP) {
 			continue;
 		}
-		if (check_asleep(s, p)) {
+		if (swallowed(s, p)) {
+			s.p_mode[p] = P_GONE;
+		} else if (keeps_its_conic(s, p)) {
+			s.p_last[p] = s.time;
+			s.p_next[p] = s.time + check_interval(s);
+			if (s.p_next[p] <= queue_limit) {
+				enqueue(s, p);
+			}
+		} else if (check_asleep(s, p)) {
 			wake(s, p);
 		} else if (s.p_next[p] <= queue_limit) {
 			enqueue(s, p);
 		}
 	}
+}
+
+double GravityCore::check_interval(const GravityState &s) {
+	return maxf(MAX_CHECK_INTERVAL, CHECK_RAILS_SHARE * s.rails_tau);
+}
+
+bool GravityCore::swallowed(const GravityState &s, int64_t p) const {
+	int64_t primary = s.p_primary[p];
+	if (primary < 0 || s.mode[primary] == GONE || s.mode[primary] == GHOST) {
+		return false;
+	}
+	double a = s.p_elem[p * ES];
+	double mu = G * s.g_scale * final_mass[primary];
+	return a > 0.0 && mu > 0.0 && std::sqrt(a * a * a / mu) < s.rails_tau && a * (1.0 - s.p_elem[p * ES + 1]) <= s.radius[primary];
+}
+
+bool GravityCore::keeps_its_conic(const GravityState &s, int64_t p) const {
+	int64_t primary = s.p_primary[p];
+	if (primary < 0 || s.mode[primary] == GONE || s.mode[primary] == GHOST) {
+		return false;
+	}
+	double a = s.p_elem[p * ES];
+	double mu = G * s.g_scale * final_mass[primary];
+	return a != 0.0 && mu > 0.0 && std::sqrt(std::fabs(a * a * a) / mu) < s.rails_tau && a * (1.0 - s.p_elem[p * ES + 1]) > s.radius[primary];
 }
 
 void GravityCore::enqueue(const GravityState &s, int32_t p) {
@@ -1445,7 +1505,7 @@ bool GravityCore::check_asleep(GravityState &s, int64_t p) {
 		return true;
 	}
 	std::vector<int32_t> up = ancestors(s, primary);
-	double soonest = MAX_CHECK_INTERVAL;
+	double soonest = check_interval(s);
 	for (int64_t j = 0; j < s.n(); j++) {
 		if (j == primary || s.mode[j] == GONE || s.mode[j] == GHOST || contains(up, (int32_t)j)) {
 			continue;
@@ -1578,7 +1638,7 @@ bool GravityCore::maintain(GravityState &s) {
 			order.push_back((int32_t)i);
 		}
 	}
-	const std::vector<double> &mass = s.mass;
+	const std::vector<double> &mass = final_mass;
 	std::stable_sort(order.begin(), order.end(), [&mass](int32_t a, int32_t b) {
 		return mass[a] > mass[b] || (mass[a] == mass[b] && a < b);
 	});
@@ -1613,7 +1673,7 @@ bool GravityCore::maintain(GravityState &s) {
 		if (s.mode[i] == RAILS) {
 			int64_t rails_parent = s.parent[i];
 			bool stays = s.rails_tau > 0.0 && best == rails_parent && orbit_tau(s, i, rails_parent) < 1.25 * s.rails_tau &&
-					!disturbed(s, i, rails_parent);
+					!disturbed(s, i, rails_parent) && s.rail[i * ES] * (1.0 - s.rail[i * ES + 1]) > clearance(s, i, rails_parent);
 			if (!stays) {
 				s.mode[i] = FREE;
 				changed = true;
@@ -1629,7 +1689,7 @@ bool GravityCore::maintain(GravityState &s) {
 		} else {
 			s.hill[i] = INF;
 		}
-		if (s.mode[i] == FREE && s.rails_tau > 0.0 && best >= 0 && mass[i] < RAILS_MAX_MASS &&
+		if (s.mode[i] == FREE && s.rails_tau > 0.0 && best >= 0 &&
 				orbit_tau(s, i, best) < 0.8 * s.rails_tau && !disturbed(s, i, best)) {
 			int64_t pb = best * 3;
 			double mu = G * s.g_scale * (mass[best] + mass[i]);
@@ -1665,7 +1725,7 @@ double GravityCore::orbit_tau(const GravityState &s, int64_t i, int64_t p) const
 	double dy = s.pos[bi + 1] - s.pos[bp + 1];
 	double dz = s.pos[bi + 2] - s.pos[bp + 2];
 	double d2 = dx * dx + dy * dy + dz * dz;
-	return std::sqrt(d2 * std::sqrt(d2) / (G * s.g_scale * (s.mass[i] + s.mass[p])));
+	return std::sqrt(d2 * std::sqrt(d2) / (G * s.g_scale * (final_mass[i] + final_mass[p])));
 }
 
 bool GravityCore::disturbed(const GravityState &s, int64_t i, int64_t p) const {
@@ -1678,7 +1738,7 @@ bool GravityCore::disturbed(const GravityState &s, int64_t i, int64_t p) const {
 		if (j == i || j == p || s.mode[j] == GONE || s.mode[j] == GHOST || s.parent[j] == p) {
 			continue;
 		}
-		if (s.mass[j] < 1e-3 * s.mass[i]) {
+		if (final_mass[j] < 1e-3 * final_mass[i]) {
 			continue;
 		}
 		int64_t bj = j * 3;

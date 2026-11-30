@@ -176,9 +176,11 @@ func add_sleeping_particle(primary: int, elements: PackedFloat64Array, particle_
 	return index
 
 
-## Puts a body on rails around a parent from its current state.
-func set_rails_from_state(index: int, parent_index: int) -> bool:
-	var mu: float = Units.G * g_scale * (mass[parent_index] + mass[index])
+## Puts a body on rails around a parent from its current state (mu: G
+## times the pair's mass; by default their masses before any news).
+func set_rails_from_state(index: int, parent_index: int, mu: float = NAN) -> bool:
+	if is_nan(mu):
+		mu = Units.G * g_scale * (mass[parent_index] + mass[index])
 	var elements: PackedFloat64Array = Kepler.elements_from_state(
 		pos[index * 3] - pos[parent_index * 3], pos[index * 3 + 1] - pos[parent_index * 3 + 1],
 		pos[index * 3 + 2] - pos[parent_index * 3 + 2], vel[index * 3] - vel[parent_index * 3],
@@ -193,6 +195,67 @@ func set_rails_from_state(index: int, parent_index: int) -> bool:
 	parent[index] = parent_index
 	acc_valid = false
 	return true
+
+
+## A body's mass changes slowly (a star blowing away its envelope over
+## many orbits): what rides a conic around it, on rails or asleep, keeps its
+## shape and widens as μ·a stays the same (adiabatic invariance), from time
+## t on.
+func adapt_orbits_around(index: int, old_mass: float, new_mass: float, t: float) -> void:
+	var dmu: float = Units.G * g_scale * (new_mass - old_mass)
+	# The free body whose shared centre this all moves around keeps that
+	# centre where it was (momentum kept): it shifts against what widened.
+	var shift: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	for i: int in mass.size():
+		if mode[i] == Gravity.Mode.RAILS and parent[i] == index:
+			var before: PackedFloat64Array = Kepler.state_from_element_set(rail, i * Gravity.ELEMENT_SIZE, t)
+			rail = _adapted(rail, i * Gravity.ELEMENT_SIZE, dmu, t)
+			var after: PackedFloat64Array = Kepler.state_from_element_set(rail, i * Gravity.ELEMENT_SIZE, t)
+			# It carries its own moons along.
+			var carried: float = final_mass(i)
+			for j: int in mass.size():
+				var up: int = j
+				while up >= 0 and up != i and mode[up] == Gravity.Mode.RAILS:
+					up = parent[up]
+				if j != i and up == i:
+					carried += final_mass(j)
+			for k: int in 6:
+				shift[k] -= carried * (after[k] - before[k])
+	var top: int = index
+	while top >= 0 and mode[top] == Gravity.Mode.RAILS:
+		top = parent[top]
+	if top >= 0 and mode[top] == Gravity.Mode.FREE:
+		var group: float = final_mass(top)
+		for j: int in mass.size():
+			var up: int = j
+			while up >= 0 and mode[up] == Gravity.Mode.RAILS:
+				up = parent[up]
+			if j != top and up == top:
+				group += final_mass(j)
+		if group > 0.0:
+			for k: int in 3:
+				pos[top * 3 + k] += shift[k] / group
+				vel[top * 3 + k] += shift[k + 3] / group
+	for p: int in p_mode.size():
+		if p_mode[p] == Gravity.ParticleMode.ASLEEP and p_primary[p] == index:
+			p_elem = _adapted(p_elem, p * Gravity.ELEMENT_SIZE, dmu, t)
+	acc_valid = false
+
+
+## An element set (Kepler.elements_from_state) with μ changed by dmu.
+static func _adapted(e: PackedFloat64Array, o: int, dmu: float, t: float) -> PackedFloat64Array:
+	var mu: float = e[o + 11] + dmu
+	if mu <= 0.0 or e[o + 11] <= 0.0:
+		return e
+	var k: float = e[o + 11] / mu
+	e[o + 3] += e[o + 2] * (t - e[o + 4])
+	e[o + 4] = t
+	e[o] *= k
+	for c: int in range(5, 11):
+		e[o + c] *= k
+	e[o + 2] = sqrt(mu / absf(e[o] * e[o] * e[o]))
+	e[o + 11] = mu
+	return e
 
 
 ## Effective mass of a body as felt at a point: its mass plus the changes

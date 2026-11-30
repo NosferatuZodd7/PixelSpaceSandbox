@@ -324,3 +324,11 @@ CODE_ERROR_NOT_A_CODE,This is not a system code (they start with PSS1-).,Isto n�
 CODE_ERROR_BROKEN,This code is broken or incomplete: copy it again.,Este código está estragado ou incompleto: copia-o outra vez.
 MENU_COPY_CODE,Copy code,Copiar código
 NOTE_CODE_COPIED,System code copied: paste it to share this system,Código do sistema copiado: cola-o para partilhar este sistema
+LAW_AGEING,Stars age,As estrelas envelhecem
+FRONT_AGED,%s changes with age,%s muda com a idade
+NOTE_PHASE_SUBGIANT,%s has burnt the hydrogen at its core and starts to swell,%s esgotou o hidrogénio do núcleo e começa a inchar
+NOTE_PHASE_RED_GIANT,%s became a red giant,%s tornou-se uma gigante vermelha
+NOTE_PHASE_HORIZONTAL_BRANCH,"%s lit helium at its core (a helium flash) and shrank","%s acendeu o hélio no núcleo (um flash de hélio) e encolheu"
+NOTE_PHASE_ASYMPTOTIC_GIANT,"%s swells again, in its last giant phase","%s volta a inchar, na sua última fase de gigante"
+NOTE_PHASE_RED_SUPERGIANT,%s became a red supergiant,%s tornou-se uma supergigante vermelha
+NOTE_PHASE_WHITE_DWARF,"%s shed its outer layers as a planetary nebula: it is now a white dwarf","%s libertou as camadas exteriores numa nebulosa planetária: é agora uma anã branca"

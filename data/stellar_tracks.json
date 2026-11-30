@@ -1,0 +1,209 @@
+{
+	"notes": "Simplified stellar evolution by mass, for src/sim/stellar_evolution.gd. A star spends lifetime_gyr = scale * M^power + floor billion years on the main sequence (M in solar masses). Its track is a list of points at shares t of that lifetime; between two points light (L) and radius (R) change geometrically and mass (M) linearly; a point at the same t as the one before is a sudden change. Each point's phase lasts until the next point. The numbers are the Sun's; for another mass, M is multiplied by its mass and L and R by the point's scale: ms, the star's main-sequence light and radius over the Sun's (main_sequence_luminosity and main_sequence_radius: [up to mass, factor, power] pieces); giant, its main-sequence light to the giant_power powers; supergiant, (M / 15) to the supergiant_power powers. A giant never dims or shrinks from one point to the next except at a sudden change. Stars from high_mass.min_mass up end in a supernova, the others shed their envelope (a planetary nebula) and end as white dwarfs. Temperatures come from light and radius (Stefan-Boltzmann, the Sun at 5772 K).",
+	"sources": "Main-sequence lifetimes and mass-luminosity law: the usual textbook fits (t ~ 10 Gyr M^-2.5; L ~ M^4 below 2 M☉, 1.4 M^3.5 above); the Sun's track: Sackmann, Boothroyd & Kraemer 1993, Our Sun. III (faint young Sun at 70%, red giant tip at 12.2 Gyr with 2,350 L☉, 166 R☉, 0.725 M☉; asymptotic giant tip near 1 AU); white dwarf masses: the initial-final mass relation of Cummings et al. 2018 (about 0.109 M + 0.394); white dwarf cooling: Mestel's law (L ~ t^-1.4, about 10^-3 L☉ after a billion years); neutron stars of 1.4 M☉ and 12 km; stars above about 20 M☉ leave black holes.",
+	"lifetime_gyr": {
+		"scale": 10.0,
+		"power": -2.5,
+		"floor": 0.002
+	},
+	"main_sequence_luminosity": [
+		[
+			0.43,
+			0.23,
+			2.3
+		],
+		[
+			2.0,
+			1.0,
+			4.0
+		],
+		[
+			55.0,
+			1.4,
+			3.5
+		],
+		[
+			1000.0,
+			32000.0,
+			1.0
+		]
+	],
+	"main_sequence_radius": [
+		[
+			1.0,
+			1.0,
+			0.8
+		],
+		[
+			1000.0,
+			1.0,
+			0.57
+		]
+	],
+	"giant_power": {
+		"L": 0.25,
+		"R": 0.125
+	},
+	"supergiant_power": {
+		"L": 1.5,
+		"R": 0.5
+	},
+	"sudden": [
+		"horizontal_branch",
+		"white_dwarf",
+		"neutron_star",
+		"black_hole"
+	],
+	"low_mass": {
+		"points": [
+			{
+				"t": 0.0,
+				"phase": "main_sequence",
+				"scale": "ms",
+				"L": 0.7,
+				"R": 0.89,
+				"M": 1.0
+			},
+			{
+				"t": 0.457,
+				"phase": "main_sequence",
+				"scale": "ms",
+				"L": 1.0,
+				"R": 1.0,
+				"M": 1.0
+			},
+			{
+				"t": 1.0,
+				"phase": "subgiant",
+				"scale": "ms",
+				"L": 1.9,
+				"R": 1.5,
+				"M": 1.0
+			},
+			{
+				"t": 1.1,
+				"phase": "red_giant",
+				"scale": "giant",
+				"L": 2.8,
+				"R": 2.6,
+				"M": 1.0
+			},
+			{
+				"t": 1.19,
+				"phase": "red_giant",
+				"scale": "giant",
+				"L": 100.0,
+				"R": 25.0,
+				"M": 0.95
+			},
+			{
+				"t": 1.2175,
+				"phase": "red_giant",
+				"scale": "giant",
+				"L": 2350.0,
+				"R": 166.0,
+				"M": 0.725
+			},
+			{
+				"t": 1.2175,
+				"phase": "horizontal_branch",
+				"scale": "giant",
+				"L": 44.0,
+				"R": 10.0,
+				"M": 0.72
+			},
+			{
+				"t": 1.2285,
+				"phase": "asymptotic_giant",
+				"scale": "giant",
+				"L": 60.0,
+				"R": 14.0,
+				"M": 0.7
+			},
+			{
+				"t": 1.2305,
+				"phase": "asymptotic_giant",
+				"scale": "giant",
+				"L": 4500.0,
+				"R": 213.0,
+				"M": 0.56
+			}
+		]
+	},
+	"high_mass": {
+		"min_mass": 8.0,
+		"points": [
+			{
+				"t": 0.0,
+				"phase": "main_sequence",
+				"scale": "ms",
+				"L": 0.7,
+				"R": 0.89,
+				"M": 1.0
+			},
+			{
+				"t": 0.457,
+				"phase": "main_sequence",
+				"scale": "ms",
+				"L": 1.0,
+				"R": 1.0,
+				"M": 1.0
+			},
+			{
+				"t": 1.0,
+				"phase": "red_supergiant",
+				"scale": "ms",
+				"L": 1.6,
+				"R": 1.6,
+				"M": 0.95
+			},
+			{
+				"t": 1.02,
+				"phase": "red_supergiant",
+				"scale": "supergiant",
+				"L": 100000.0,
+				"R": 700.0,
+				"M": 0.85
+			},
+			{
+				"t": 1.1,
+				"phase": "red_supergiant",
+				"scale": "supergiant",
+				"L": 150000.0,
+				"R": 900.0,
+				"M": 0.75
+			}
+		]
+	},
+	"white_dwarf": {
+		"mass": [
+			0.109,
+			0.394
+		],
+		"max_mass": 1.35,
+		"radius_rsun_at_0_6": 0.0125,
+		"luminosity_at_1_gyr": 0.001,
+		"cooling_power": -1.4,
+		"max_luminosity": 100.0
+	},
+	"neutron_star": {
+		"below_initial_mass": 20.0,
+		"mass": 1.4,
+		"radius_km": 12.0,
+		"luminosity": 1e-06
+	},
+	"black_hole": {
+		"share_of_mass": 0.4,
+		"min_mass": 3.0
+	},
+	"looks": {
+		"notes": "How an ageing star is drawn (data/body_looks.json): cooler than red_below_k red, hotter than blue_above_k blue, each remnant its own; otherwise the look it had.",
+		"red_below_k": 4500,
+		"red": "star_red",
+		"blue_above_k": 12000,
+		"blue": "star_blue",
+		"white_dwarf": "star_white",
+		"neutron_star": "star_white",
+		"black_hole": "black_hole"
+	}
+}

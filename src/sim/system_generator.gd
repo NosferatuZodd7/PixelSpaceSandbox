@@ -232,6 +232,8 @@ func _star(name: String, k: int, mass: float) -> Dictionary:
 		"mass_kg": mass * Units.SOLAR_MASS_KG, "radius_km": radius * Units.SOLAR_RADIUS_KM,
 		"luminosity_lsun": light, "temperature_k": roundf(temperature),
 		"rotation_hours": _rng.randf_range(10.0, 40.0) * 24.0, "look": look,
+		# Partway through its life (from its name, so the dice stay as they were).
+		"age_gyr": minf(12.0, (0.1 + 0.8 * (hash([name, k]) % 1000) / 1000.0) * StellarEvolution.lifetime(mass) / 1e9),
 	}
 
 

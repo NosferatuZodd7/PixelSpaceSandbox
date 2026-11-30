@@ -94,14 +94,16 @@
 | Pixel effects (pulled forward from milestone 9's "juice") | ✅ | Recipes in `data/effects.json`: merge, merge in starlight, two stars meeting, impact, torn apart, birth, kick, vanish, a star vanishing, supernova (ready for milestone 4). Light adds up (glows and halos, stepped and dithered); the biggest events play VfxSmith originals (plasma explosion, implosion; MIT) recoloured with our palette and continued by our own layers. `test_pixel_effects` (6), `test_cosmos_powers` (+2); full suite 289 |
 | Challenges and achievements | ⬜ | In the brief's new-system chapter, but listed for milestone 9 |
 
-## Milestone 4 — Stars that live and die ⬜
+## Milestone 4 — Stars that live and die 🟡
 
 | Feature | Status |
 | --- | --- |
-| Stellar evolution tracks, red giants, white dwarfs | ⬜ |
+| Stellar evolution model (simplified tracks by mass, `data/stellar_tracks.json`) | ✅ Main sequence, subgiant, red giant (helium flash), horizontal branch, asymptotic giant, white dwarf; red supergiants that explode into neutron stars or black holes. `test_stellar_evolution` (6): lifetimes ordered by mass, the Sun's past and future (Sackmann et al. 1993), remnants |
+| Deep time (up to a billion years per second) | ✅ Stars ride rails around partners when the speed allows, steps up to a million years, particles keep their orbits. The Solar System reaches every speed up to 10^9 years per second with ~0.5 ms per frame (was ~170 years per second); `test_gravity` (+1) |
+| Stars ageing in the game, red giants, white dwarfs | ✅ Every star has an age (presets with sources, generated, placed); light, size and mass follow the model as news at c; orbits widen as stars lose mass; a swelling star swallows what it reaches (Mercury); phases announced; world law "Stars age". `test_star_ageing` (4), `test_tools_tab` (+1) |
 | Supernovae, neutron stars, black holes | ⬜ |
 | Compact binaries spiralling in (gravitational waves) | ⬜ |
-| Habitable zone that follows the stars | ⬜ |
+| Habitable zone that follows the stars | ✅ It is drawn from the light every star sends, which now changes as they age |
 
 ## Milestone 5 — Planet maps ⬜
 

@@ -5,7 +5,8 @@
 	"view_au": 32.0,
 	"frame": "Every orbit lies in one plane, the main orbit's: the catalogues give inclinations to the sky, not to each other. Masses in kg, radii in km. Where a planet's place along its orbit is not known, it is spread at the golden angle (approximate_phase).",
 	"sources": {
-		"wikipedia_sirius": "English Wikipedia, Sirius (A and B: Bond et al. 2017, Davis et al. 2010; A–B orbit: Bond et al. 2017), fetched 2026-11-29"
+		"wikipedia_sirius": "English Wikipedia, Sirius (A and B: Bond et al. 2017, Davis et al. 2010; A–B orbit: Bond et al. 2017), fetched 2026-11-29",
+		"ages": "Ages: 242 million years for both; Sirius B was born a star of about 5.1 solar masses (Liebert et al. 2005), English Wikipedia, Sirius"
 	},
 	"bodies": [
 		{
@@ -18,7 +19,8 @@
 			"temperature_k": 9845,
 			"rotation_hours": 132.0,
 			"look": "star_white",
-			"barycenter_partner": "sirius_b"
+			"barycenter_partner": "sirius_b",
+			"age_gyr": 0.242
 		},
 		{
 			"id": "sirius_b",
@@ -40,7 +42,9 @@
 				"arg_peri_deg": 149.161,
 				"mean_anomaly_deg": 38.985,
 				"period_days": 18309.3981
-			}
+			},
+			"age_gyr": 0.242,
+			"initial_mass_suns": 5.1
 		}
 	]
 }

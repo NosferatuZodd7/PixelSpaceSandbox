@@ -104,6 +104,8 @@ static func _body(fields: Dictionary, system: StarSystem, errors: PackedStringAr
 		b.pole_dec_deg = float((pole as Array)[1])
 	if b.is_star() and b.luminosity <= 0.0:
 		errors.append("a star needs a positive luminosity_lsun")
+	elif b.is_star() and fields.has("age_gyr"):
+		StellarEvolution.fit(b, _number(fields, "age_gyr", 0.0) * 1e9, 0.0, _number(fields, "initial_mass_suns", 0.0))
 
 	if fields.has("parent"):
 		b.parent = system.index_of(StringName(str(fields["parent"])))

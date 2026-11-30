@@ -5,7 +5,8 @@
 	"view_au": 1.1,
 	"frame": "Every orbit lies in one plane, the main orbit's: the catalogues give inclinations to the sky, not to each other. Masses in kg, radii in km. Where a planet's place along its orbit is not known, it is spread at the golden angle (approximate_phase). Distances come from the periods by Kepler's third law (the catalogue rounds them).",
 	"sources": {
-		"archive": "NASA Exoplanet Archive, Planetary Systems Composite Parameters (pscomppars), fetched 2026-11-29: https://exoplanetarchive.ipac.caltech.edu/ (KOI-351; masses of b to f estimated from the mass–radius relation, g and h measured: Liang et al. 2021)"
+		"archive": "NASA Exoplanet Archive, Planetary Systems Composite Parameters (pscomppars), fetched 2026-11-29: https://exoplanetarchive.ipac.caltech.edu/ (KOI-351; masses of b to f estimated from the mass–radius relation, g and h measured: Liang et al. 2021)",
+		"ages": "Age: about 2 billion years, English Wikipedia, Kepler-90"
 	},
 	"bodies": [
 		{
@@ -17,7 +18,8 @@
 			"luminosity_lsun": 1.8558,
 			"temperature_k": 6080,
 			"rotation_hours": 600.0,
-			"look": "sun"
+			"look": "sun",
+			"age_gyr": 2.0
 		},
 		{
 			"id": "kepler_90b",

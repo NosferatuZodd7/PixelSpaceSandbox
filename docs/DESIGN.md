@@ -340,6 +340,21 @@ straight line between two of its positions would cross the planet), so
 rails are only given to orbits that stay clear of the parent's surface
 and Roche limit; a plunging moon stays integrated and its fall is found.
 
+**Deep time** (milestone 4: stars age over billions of years, and the
+fastest speed is a billion years per second). The rails rule now applies
+to stars too, so a companion star whose orbit is faster than the speed
+allows circles its partner on rails (the pair's centre integrated as
+above); steps may grow to 2^20 years (about a million) when nothing free
+needs shorter ones; an awake particle whose orbit is faster than the speed
+allows falls asleep on it, and an asleep one keeps its conic instead of
+being checked or woken, being looked at again only every 8 rails
+thresholds (a few hundredths of a second of play; when time slows down,
+every check is brought back within the new interval). Measured on the
+cloud machine, the Solar System: 10,000 years per second up to a billion
+years per second all reached, with about 0.5 ms of simulation per frame
+(before: about 170 years per second at any of these speeds); at 100 years
+per second, 100 (was 20.9).
+
 ### Smart time
 
 Light crosses the inner Solar System in minutes and the whole of it in
@@ -599,6 +614,53 @@ does (reproduced with an empty extension class and with godot-cpp master
 too). `tools/run_tests.sh` and `.ps1` list the extensions in
 `.godot/extension_list.cfg` before that first import, so Godot loads them
 at startup as on every later run.
+
+## Stars that live and die (milestone 4)
+
+### Stellar evolution
+
+`StellarEvolution` (`src/sim/stellar_evolution.gd`, data in
+`data/stellar_tracks.json`) says where a star of a given starting mass is
+in its life at a given age: its phase (main sequence, subgiant, red giant,
+horizontal branch after the helium flash, asymptotic giant, white dwarf;
+from 8 M☉, red supergiant, then a supernova leaving a neutron star or,
+from 20 M☉, a black hole), light, radius, temperature and mass. The tracks
+are the Sun's (Sackmann et al. 1993: 70% as bright when young, a red giant
+of 2,350 L☉ and 166 R☉ at 12.2 billion years, 0.725 M☉ left), scaled for
+other masses by the main-sequence mass–luminosity and mass–radius laws;
+lifetimes go as 10 Gyr × M^-2.5; white dwarfs weigh about 0.109 M + 0.394
+and cool as t^-1.4. Between two points light and radius change
+geometrically and mass linearly; two points at the same moment are a sudden
+change (the helium flash, a planetary nebula, a supernova).
+
+### Stars ageing in the game
+
+Each star knows its starting mass, when it was born and how its measured
+light, size and mass compare with the model at its age
+(`CelestialBody.evolution`, set by `StellarEvolution.fit`): the presets
+give each star's age with a source, generated stars are partway through
+their lives, and placed stars have an age in `data/powers.json`.
+`Simulation` works out, from the moment a star's values are from (so the
+answer never depends on when it is asked), when it will next have changed
+by 5% in light or size, 1% in mass, or changed phase, and the kernel runs
+exactly to that moment (`_run_to`), so ageing does not depend on how the
+frames fall. Each change is news: light and mass changes leave in a front
+at the speed of light (the habitable zone follows as it arrives), the size
+changes at once, and a new phase is an event the screen announces. While
+the system still runs on its original orbits the Sun only brightens (no
+mass is lost on the main sequence); its first loss of mass hands the
+system to gravity. What rides rails or sleeps on a conic around a star
+losing mass widens its orbit with μ·a kept (adiabatic), the shared centre
+staying where it was; a star that swells over a planet's orbit frees it
+from rails so the two meet, and particles inside it are swallowed. The
+world law "Stars age" (Tools → World laws) stops it.
+
+Measured: the Solar System at a billion years per second goes from today
+to the Sun's white dwarf (7.7 billion years later) in about 8 s of play:
+the Sun brightens, becomes a subgiant, a red giant that swallows Mercury,
+flashes, becomes an asymptotic giant and a white dwarf of 0.5 M☉; the
+Earth drifts out to about 1.8 AU and Venus, drifting out as fast as the
+Sun swells, survives (this model has no tidal pull to drag it in).
 
 ## New systems (milestone 3)
 

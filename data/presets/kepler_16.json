@@ -6,7 +6,8 @@
 	"frame": "Every orbit lies in one plane, the main orbit's: the catalogues give inclinations to the sky, not to each other. Masses in kg, radii in km. Where a planet's place along its orbit is not known, it is spread at the golden angle (approximate_phase).",
 	"sources": {
 		"wikipedia_kepler_16": "English Wikipedia, Kepler-16 (stars: Sebastian et al. 2025, Stevenson et al. 2026, Haghighipour 2013; A–B orbit: Sebastian et al. 2025), fetched 2026-11-29",
-		"archive": "NASA Exoplanet Archive, Planetary Systems Composite Parameters (pscomppars), fetched 2026-11-29: https://exoplanetarchive.ipac.caltech.edu/ (Kepler-16 b, Doyle et al. 2011)"
+		"archive": "NASA Exoplanet Archive, Planetary Systems Composite Parameters (pscomppars), fetched 2026-11-29: https://exoplanetarchive.ipac.caltech.edu/ (Kepler-16 b, Doyle et al. 2011)",
+		"ages": "Age: about 3 billion years (2 to 4), English Wikipedia, Kepler-16"
 	},
 	"bodies": [
 		{
@@ -19,7 +20,8 @@
 			"temperature_k": 4242,
 			"rotation_hours": 842.4000000000001,
 			"look": "sun",
-			"barycenter_partner": "kepler_16b_star"
+			"barycenter_partner": "kepler_16b_star",
+			"age_gyr": 3.0
 		},
 		{
 			"id": "kepler_16b_star",
@@ -41,7 +43,8 @@
 				"arg_peri_deg": 263.67,
 				"mean_anomaly_deg": 90.563,
 				"period_days": 41.077777
-			}
+			},
+			"age_gyr": 3.0
 		},
 		{
 			"id": "kepler_16b",

@@ -428,6 +428,50 @@ func test_a_moon_on_a_plunging_orbit_does_not_ride_rails() -> void:
 		assert_false((result["collisions"] as PackedInt32Array).is_empty(), "%s: and strikes the Earth" % kernel_name)
 
 
+## Deep time (a million years per second and more, for stars to age):
+## everything with an orbit shorter than the speed allows rides rails,
+## awake particles fall asleep on their orbits, a pair of stars circles its
+## shared centre, and the kernel crosses a million years in a few hundred
+## steps.
+func test_deep_time_crosses_a_million_years_in_few_steps() -> void:
+	for kernel_name: String in _kernels():
+		var kernel: Object = _kernels()[kernel_name]
+		var s: NBodyState = _sun_and_earth()
+		var jupiter_v: float = sqrt(Units.G / 5.2)
+		s.add_body(-5.2, 0.0, 0.0, 0.0, -jupiter_v, 0.0, 9.5e-4, 0.000477, Gravity.Mode.FREE, -1)
+		# A red dwarf companion 0.5 AU from the Sun (a 4-month orbit).
+		var dwarf_v: float = sqrt(Units.G * 1.2 / 0.5)
+		var dwarf: int = s.add_body(0.0, 0.5, 0.0, -dwarf_v, 0.0, 0.0, 0.2, 0.0007, Gravity.Mode.FREE, -1)
+		for k: int in 30:
+			var state: PackedFloat64Array = Kepler.state_from_elements(
+				2.2 + 0.03 * k, 0.1, 0.05, 0.3 * k, 0.7 * k, 0.11 * k, Kepler.mean_motion(2.2 + 0.03 * k, 1.0)
+			)
+			s.add_sleeping_particle(
+				0, Kepler.elements_from_state(state[0], state[1], state[2], state[3], state[4], state[5], Units.G, 0.0), 1e-9, 0
+			)
+		# An awake comet near Jupiter.
+		var comet: int = s.add_particle(-5.1, 0.0, 0.0, 0.0, -jupiter_v - 0.5, 0.0, 1e-9, 0)
+		# What a million years per second sets.
+		s.rails_tau = 11111.0
+		var steps: int = 0
+		for attempt: int in 20:
+			var result: Dictionary = kernel.call(&"advance", s, 1e6, 5000, NO_LIMIT)
+			steps += int(result["steps"])
+			if int(result["status"]) != Gravity.Status.EVENTS:
+				break
+		assert_true(s.time > 1e6 - Gravity.step_size(s.level), "%s: a million years crossed (%s)" % [kernel_name, s.time])
+		assert_true(steps < 300, "%s: in few steps (%d)" % [kernel_name, steps])
+		assert_eq(s.mode[dwarf], Gravity.Mode.RAILS, "%s: the companion star rides rails around the Sun" % kernel_name)
+		assert_ne(s.p_mode[comet], Gravity.ParticleMode.AWAKE, "%s: the comet sleeps on its orbit" % kernel_name)
+		# Back to a normal speed, asleep particles are checked as often as ever.
+		s.rails_tau = 0.0
+		_advance(kernel, s, s.time + 0.01)
+		for p: int in s.p_mode.size():
+			if s.p_mode[p] == Gravity.ParticleMode.ASLEEP:
+				assert_true(s.p_next[p] <= s.time + 0.25, "%s: particle %d checked within a quarter year" % [kernel_name, p])
+				break
+
+
 func test_kernels_agree_on_a_moon_on_rails() -> void:
 	var kernels: Dictionary[String, Object] = _kernels()
 	if not kernels.has("native"):

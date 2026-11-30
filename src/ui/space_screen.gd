@@ -127,6 +127,14 @@ func _announce_events() -> void:
 		var body: int = event["body"]
 		if event["kind"] == "impact" and simulation.state.p_kind[event["particle"]] == Gravity.ParticleKind.DEBRIS:
 			continue
+		if event["kind"] == "phase":
+			# A star entering a new phase of its life.
+			var phase: String = str(event["phase"]).to_upper()
+			if phase == "WHITE_DWARF":
+				_view.effect(&"birth", body)
+			if TranslationServer.translate("NOTE_PHASE_" + phase) != "NOTE_PHASE_" + phase:
+				_notifications.push(tr("NOTE_PHASE_" + phase) % Format.body_name(system.body(body)), body)
+			continue
 		_view.effect(_effect_for(event), body)
 		if event["kind"] != "impact" and _view.followed == int(event["other"]):
 			# The followed body was taken in or torn apart: follow what is left.

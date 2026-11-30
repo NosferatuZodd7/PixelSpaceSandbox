@@ -6,7 +6,8 @@
 	"frame": "Every orbit lies in one plane, the main orbit's: the catalogues give inclinations to the sky, not to each other. Masses in kg, radii in km. Where a planet's place along its orbit is not known, it is spread at the golden angle (approximate_phase). Periods follow from Kepler's third law with these masses.",
 	"sources": {
 		"wikipedia_hr_8799": "English Wikipedia, HR 8799 (star: Nguyen et al. 2026, Faramaz et al. 2021, Baines et al. 2012; planets: masses, distances and eccentricities from Nguyen et al. 2026, radii from Nasedkin et al. 2024; the candidate planet f is left out), fetched 2026-11-29",
-		"belts": "Warm dust inside planet e between its 4:1 and 2:1 resonances, cold dust from the 3:2 resonance with planet b (Marois et al. 2011, via Wikipedia); the cold belt's outer edge (150 AU) is the game's choice"
+		"belts": "Warm dust inside planet e between its 4:1 and 2:1 resonances, cold dust from the 3:2 resonance with planet b (Marois et al. 2011, via Wikipedia); the cold belt's outer edge (150 AU) is the game's choice",
+		"ages": "Age: about 42 million years, that of the Columba association it belongs to (Zuckerman et al. 2011), English Wikipedia, HR 8799"
 	},
 	"bodies": [
 		{
@@ -18,7 +19,8 @@
 			"luminosity_lsun": 5.441,
 			"temperature_k": 7193,
 			"rotation_hours": 12.0,
-			"look": "star_white"
+			"look": "star_white",
+			"age_gyr": 0.042
 		},
 		{
 			"id": "hr_8799e",

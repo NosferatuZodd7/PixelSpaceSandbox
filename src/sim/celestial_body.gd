@@ -43,6 +43,12 @@ var orbits_pair: bool = false
 ## True when the body's place along its orbit is approximate (no exact
 ## ephemeris was available for it).
 var approximate_phase: bool = false
+## Stars that age (StellarEvolution.fit): {"initial_mass" (M☉), "born"
+## (years since J2000), "light", "size", "mass" (what its values are over
+## the model's, while it is "remnant" or not, as when it was fitted), "look"
+## (its own), "applied" (the moment its values are from)}; empty for bodies
+## that do not age.
+var evolution: Dictionary = {}
 
 
 func is_star() -> bool:
@@ -56,7 +62,7 @@ func copy() -> CelestialBody:
 	for property: Dictionary in get_property_list():
 		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			var value: Variant = get(property["name"])
-			other.set(property["name"], value.duplicate(true) if value is Array else value)
+			other.set(property["name"], value.duplicate(true) if value is Array or value is Dictionary else value)
 	return other
 
 
@@ -69,7 +75,7 @@ func to_data() -> Dictionary:
 		"id": str(id), "name_key": name_key, "name_number": name_number, "kind": kind, "parent": parent,
 		"mass": mass, "radius": radius, "luminosity": luminosity, "temperature": temperature, "albedo": albedo,
 		"rotation_hours": rotation_hours, "axial_tilt_deg": axial_tilt_deg, "pole_ra_deg": pole_ra_deg,
-		"pole_dec_deg": pole_dec_deg, "look": str(look), "rings": colors,
+		"pole_dec_deg": pole_dec_deg, "look": str(look), "rings": colors, "evolution": evolution.duplicate(),
 	}
 
 
@@ -104,4 +110,18 @@ static func apply_data(b: CelestialBody, data: Dictionary) -> bool:
 			if not r.get(key) is float or not is_finite(float(r[key])):
 				return false
 		b.rings.append({"inner": float(r["inner"]), "outer": float(r["outer"]), "color": StringName(str(r.get("color", "dust"))), "density": float(r["density"])})
+	b.evolution = {}
+	var evolution_data: Variant = data.get("evolution", {})
+	if evolution_data is Dictionary and not (evolution_data as Dictionary).is_empty():
+		var e: Dictionary = evolution_data
+		for key: String in ["initial_mass", "born", "light", "size", "mass", "applied"]:
+			if not (e.get(key) is float or e.get(key) is int) or not is_finite(float(e[key])):
+				return false
+		if float(e["initial_mass"]) <= 0.0 or float(e["light"]) <= 0.0 or float(e["size"]) <= 0.0 or float(e["mass"]) <= 0.0:
+			return false
+		b.evolution = {
+			"initial_mass": float(e["initial_mass"]), "born": float(e["born"]), "light": float(e["light"]),
+			"size": float(e["size"]), "mass": float(e["mass"]), "remnant": bool(e.get("remnant", false)),
+			"look": str(e.get("look", data["look"])), "applied": float(e["applied"]),
+		}
 	return true

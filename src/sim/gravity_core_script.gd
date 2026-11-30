@@ -26,10 +26,11 @@ const P_GONE: int = Gravity.ParticleMode.GONE
 const ES: int = Gravity.ELEMENT_SIZE
 ## Parents, Hill spheres and rails are reviewed every this many steps.
 const MAINTENANCE_STEPS: int = 64
-## A body heavier than this (M☉) never rides rails: stars stay integrated.
-const RAILS_MAX_MASS: float = 0.01
-## Asleep particles are checked at least this often (years).
+## Asleep particles are checked at least this often (years), or, when time
+## runs fast, every CHECK_RAILS_SHARE times the rails threshold (a few
+## hundredths of a second of play).
 const MAX_CHECK_INTERVAL: float = 0.25
+const CHECK_RAILS_SHARE: float = 8.0
 ## Awake particles review whether they can sleep every this many own steps.
 const SLEEP_CHECK_STEPS: int = 32
 ## A star that is not an ancestor wakes a particle when its tidal pull
@@ -56,6 +57,9 @@ var _placed: PackedByteArray = []
 ## is free); and per body, its offset from that shared centre (6 numbers).
 var _rel: PackedFloat64Array = []
 var _group_mass: PackedFloat64Array = []
+## Per rails body, the body at the top of its chain of parents on rails (a
+## moon of a planet on rails around a star: the star); -1 for other bodies.
+var _top: PackedInt32Array = []
 var _off: PackedFloat64Array = []
 var _queue: Array[int] = []
 var _queue_head: int = 0
@@ -78,8 +82,8 @@ func advance(s: NBodyState, t_target: float, max_steps: int, max_usec: int) -> D
 	var steps: int = 0
 	_woken = 0
 	_slept = 0
-	_prepare(s)
 	_prepare_tides(s)
+	_prepare(s)
 	_build_queue(s, t_target)
 	while true:
 		var h: float = Gravity.step_size(s.level)
@@ -258,6 +262,11 @@ func _prepare(s: NBodyState) -> void:
 		s.p_next.resize(s.p_mode.size())
 		for p: int in range(old, s.p_mode.size()):
 			s.p_next[p] = s.time
+	# Time may have slowed down since the checks were planned.
+	var latest: float = s.time + _check_interval(s)
+	for p: int in s.p_mode.size():
+		if s.p_mode[p] == ASLEEP and s.p_next[p] > latest:
+			s.p_next[p] = latest
 	_build_delta_index(s)
 	if not s.acc_valid:
 		_maintain(s)
@@ -440,7 +449,7 @@ func _body_forces(s: NBodyState, t: float) -> float:
 		var xi: float = pos[bi]
 		var yi: float = pos[bi + 1]
 		var zi: float = pos[bi + 2]
-		var head: bool = mi == FREE and _group_mass[i] > mass[i]
+		var head: bool = mi == FREE and _group_mass[i] > _final_mass[i]
 		var mask: int = 0 if simple else _mask_at(s, xi, yi, zi)
 		var ax: float = 0.0
 		var ay: float = 0.0
@@ -449,7 +458,7 @@ func _body_forces(s: NBodyState, t: float) -> float:
 			if j == i:
 				continue
 			var mj: int = mode[j]
-			if mj == GONE or (mi == GHOST and mj == GHOST) or (head and mj == RAILS and s.parent[j] == i):
+			if mj == GONE or (mi == GHOST and mj == GHOST) or (head and mj == RAILS and _top[j] == i):
 				continue
 			var m: float = mass[j] if simple else _felt_mass(s, j, mask)
 			if m == 0.0:
@@ -478,16 +487,16 @@ func _body_forces(s: NBodyState, t: float) -> float:
 				if v2 > 0.0 and r2 / v2 < tau2:
 					tau2 = r2 / v2
 		if head:
-			ax *= mass[i]
-			ay *= mass[i]
-			az *= mass[i]
+			ax *= _final_mass[i]
+			ay *= _final_mass[i]
+			az *= _final_mass[i]
 			for c: int in n:
-				if mode[c] != RAILS or s.parent[c] != i or mass[c] == 0.0:
+				if mode[c] != RAILS or _top[c] != i or _final_mass[c] == 0.0:
 					continue
 				var pull: PackedFloat64Array = _pull_on_moon(s, c, i, soften, simple)
-				ax += mass[c] * pull[0]
-				ay += mass[c] * pull[1]
-				az += mass[c] * pull[2]
+				ax += _final_mass[c] * pull[0]
+				ay += _final_mass[c] * pull[1]
+				az += _final_mass[c] * pull[2]
 			ax /= _group_mass[i]
 			ay /= _group_mass[i]
 			az /= _group_mass[i]
@@ -514,7 +523,7 @@ func _pull_on_moon(s: NBodyState, c: int, head: int, soften: bool, simple: bool)
 	var az: float = 0.0
 	for j: int in n:
 		var mj: int = mode[j]
-		if j == c or j == head or mj == GONE or (mj == RAILS and s.parent[j] == head):
+		if j == c or j == head or mj == GONE or (mj == RAILS and _top[j] == head):
 			continue
 		var m: float = s.mass[j] if simple else _felt_mass(s, j, mask)
 		if m == 0.0:
@@ -593,24 +602,42 @@ func _place_rails(
 	var n: int = s.mass.size()
 	var mode: PackedInt32Array = s.mode
 	_rel.resize(n * 6)
-	_group_mass = s.mass.duplicate()
+	# Groups weigh what their members will weigh once the news has spread (a
+	# body just merged starts again from nothing behind its front).
+	_fill_final_mass(s)
+	_group_mass = _final_mass.duplicate()
 	_off.resize(n * 6)
 	_off.fill(0.0)
+	_top.resize(n)
+	_top.fill(-1)
+	for i: int in n:
+		if mode[i] == RAILS:
+			var state: PackedFloat64Array = Kepler.state_from_element_set(s.rail, i * ES, t)
+			for k: int in 6:
+				_rel[i * 6 + k] = state[k]
+	# Everything riding rails up to a free body (moons of planets included)
+	# moves with it around their shared centre.
+	var chain: PackedFloat64Array = PackedFloat64Array()
+	chain.resize(6)
 	for i: int in n:
 		if mode[i] != RAILS:
 			continue
-		var state: PackedFloat64Array = Kepler.state_from_element_set(s.rail, i * ES, t)
 		for k: int in 6:
-			_rel[i * 6 + k] = state[k]
+			chain[k] = _rel[i * 6 + k]
 		var p: int = s.parent[i]
-		if p >= 0 and mode[p] == FREE:
-			_group_mass[p] += s.mass[i]
+		while p >= 0 and mode[p] == RAILS:
 			for k: int in 6:
-				_off[p * 6 + k] -= s.mass[i] * state[k]
+				chain[k] += _rel[p * 6 + k]
+			p = s.parent[p]
+		_top[i] = p
+		if p >= 0 and mode[p] == FREE:
+			_group_mass[p] += _final_mass[i]
+			for k: int in 6:
+				_off[p * 6 + k] -= _final_mass[i] * chain[k]
 	if store:
 		s.offset.fill(0.0)
 	for p: int in n:
-		if mode[p] != FREE or _group_mass[p] <= s.mass[p]:
+		if mode[p] != FREE or _group_mass[p] <= _final_mass[p]:
 			continue
 		var b: int = p * 3
 		var o: int = p * 6
@@ -733,15 +760,20 @@ static func _clearance(s: NBodyState, i: int, p: int) -> float:
 ## is torn by its full mass).
 func _prepare_tides(s: NBodyState) -> void:
 	var n: int = s.mass.size()
-	_final_mass = s.mass.duplicate()
-	for d: int in s.delta_body.size():
-		_final_mass[s.delta_body[d]] += s.delta_mass[d]
+	_fill_final_mass(s)
 	_mass_root.resize(n)
 	_tidal_scale.resize(n)
 	for i: int in n:
 		var m: float = _final_mass[i]
 		_mass_root[i] = pow(m, 1.0 / 3.0) if m > 0.0 else 0.0
 		_tidal_scale[i] = s.radius[i] * pow(Gravity.TIDAL_FACTOR / m, 1.0 / 3.0) if m > 0.0 else 0.0
+
+
+## Every body's mass once all news has arrived, into _final_mass.
+func _fill_final_mass(s: NBodyState) -> void:
+	_final_mass = s.mass.duplicate()
+	for d: int in s.delta_body.size():
+		_final_mass[s.delta_body[d]] += s.delta_mass[d]
 
 
 ## How close the lighter of two bodies can come to the heavier before the
@@ -886,16 +918,20 @@ func _step_particles(s: NBodyState, h: float, impacts: PackedInt32Array, impact_
 			level += 1
 		s.p_level[p] = level
 		tau_min = minf(tau_min, tau)
-		if t1 >= s.p_next[p]:
-			if not _try_sleep(s, p):
+		# In deep time one whose orbit is faster than the speed allows falls
+		# asleep on it, as a moon rides rails.
+		var deep: bool = tau < s.rails_tau
+		if t1 >= s.p_next[p] or deep:
+			if not _try_sleep(s, p, deep) and t1 >= s.p_next[p]:
 				s.p_next[p] = t1 + SLEEP_CHECK_STEPS * Gravity.step_size(s.level) * (1 << level)
 	return tau_min
 
 
 ## Puts an awake particle to sleep on a conic around its parent when
-## nothing else is pulling it noticeably and no change is still travelling.
-func _try_sleep(s: NBodyState, p: int) -> bool:
-	if not s.delta_body.is_empty():
+## nothing else is pulling it noticeably and no change is still travelling
+## (forced, in deep time: whenever the conic is bound and clear of it).
+func _try_sleep(s: NBodyState, p: int, forced: bool = false) -> bool:
+	if not forced and not s.delta_body.is_empty():
 		return false
 	var b: int = p * 3
 	var x: float = s.p_pos[b]
@@ -915,15 +951,16 @@ func _try_sleep(s: NBodyState, p: int) -> bool:
 		rx, ry, rz, s.p_vel[b] - s.vel[pb], s.p_vel[b + 1] - s.vel[pb + 1], s.p_vel[b + 2] - s.vel[pb + 2],
 		mu, s.time
 	)
-	if elements.is_empty() or elements[0] <= 0.0 or elements[1] > 0.98:
+	# Forced (deep time), an open orbit is fine too: a comet the star let go of.
+	if elements.is_empty() or (not forced and (elements[0] <= 0.0 or elements[1] > 0.98)):
 		return false
 	if elements[0] * (1.0 - elements[1]) < 3.0 * s.radius[primary]:
 		return false
 	# Around a body that circles another, only deep inside its Hill sphere.
-	if s.hill[primary] < INF and elements[0] * (1.0 + elements[1]) > Gravity.SLEEP_HILL_SHARE * s.hill[primary]:
+	if not forced and s.hill[primary] < INF and elements[0] * (1.0 + elements[1]) > Gravity.SLEEP_HILL_SHARE * s.hill[primary]:
 		return false
 	var ancestors: PackedInt32Array = _ancestors(s, primary)
-	for j: int in s.mass.size():
+	for j: int in s.mass.size() if not forced else 0:
 		if j == primary or s.mode[j] == GONE or s.mode[j] == GHOST or ancestors.has(j):
 			continue
 		var zone: float = _wake_zone(s, j, primary, r_primary)
@@ -997,10 +1034,51 @@ func _run_checks(s: NBodyState) -> void:
 		_queue_head += 1
 		if s.p_mode[p] != ASLEEP:
 			continue
-		if _check_asleep(s, p):
+		if _swallowed(s, p):
+			# Deep time: its primary swelled over its orbit (a star becoming a giant).
+			s.p_mode[p] = P_GONE
+		elif _keeps_its_conic(s, p):
+			# Deep time: it rides its conic whatever comes near.
+			s.p_last[p] = s.time
+			s.p_next[p] = s.time + _check_interval(s)
+			if s.p_next[p] <= _queue_limit:
+				_enqueue(s, p)
+		elif _check_asleep(s, p):
 			_wake(s, p)
 		elif s.p_next[p] <= _queue_limit:
 			_enqueue(s, p)
+
+
+## The longest an asleep particle goes unchecked.
+static func _check_interval(s: NBodyState) -> float:
+	return maxf(MAX_CHECK_INTERVAL, CHECK_RAILS_SHARE * s.rails_tau)
+
+
+## In deep time, whether a particle's conic now dips inside its primary.
+func _swallowed(s: NBodyState, p: int) -> bool:
+	var primary: int = s.p_primary[p]
+	if primary < 0 or s.mode[primary] == GONE or s.mode[primary] == GHOST:
+		return false
+	var a: float = s.p_elem[p * ES]
+	var mu: float = Units.G * s.g_scale * _final_mass[primary]
+	return (
+		a > 0.0 and mu > 0.0 and sqrt(a * a * a / mu) < s.rails_tau
+		and a * (1.0 - s.p_elem[p * ES + 1]) <= s.radius[primary]
+	)
+
+
+## In deep time (an orbit faster than the time speed allows, as for a moon
+## on rails) a particle stays on its conic instead of waking.
+func _keeps_its_conic(s: NBodyState, p: int) -> bool:
+	var primary: int = s.p_primary[p]
+	if primary < 0 or s.mode[primary] == GONE or s.mode[primary] == GHOST:
+		return false
+	var a: float = s.p_elem[p * ES]
+	var mu: float = Units.G * s.g_scale * _final_mass[primary]
+	return (
+		a != 0.0 and mu > 0.0 and sqrt(absf(a * a * a) / mu) < s.rails_tau
+		and a * (1.0 - s.p_elem[p * ES + 1]) > s.radius[primary]
+	)
 
 
 func _enqueue(s: NBodyState, p: int) -> void:
@@ -1033,7 +1111,7 @@ func _check_asleep(s: NBodyState, p: int) -> bool:
 	if not ghost and s.hill[primary] < INF and r_primary > Gravity.WAKE_HILL_SHARE * s.hill[primary]:
 		return true
 	var ancestors: PackedInt32Array = _ancestors(s, primary)
-	var soonest: float = MAX_CHECK_INTERVAL
+	var soonest: float = _check_interval(s)
 	for j: int in s.mass.size():
 		if j == primary or s.mode[j] == GONE or s.mode[j] == GHOST or ancestors.has(j):
 			continue
@@ -1159,7 +1237,8 @@ func _maintain(s: NBodyState) -> bool:
 	for i: int in n:
 		if s.mode[i] == FREE or s.mode[i] == RAILS:
 			order.append(i)
-	var mass: PackedFloat64Array = s.mass
+	# The masses everyone will feel once the news has spread.
+	var mass: PackedFloat64Array = _final_mass
 	order.sort_custom(func(a: int, b: int) -> bool:
 		return mass[a] > mass[b] or (mass[a] == mass[b] and a < b))
 	var changed: bool = false
@@ -1188,10 +1267,13 @@ func _maintain(s: NBodyState) -> bool:
 					best_pull = pull
 		if s.mode[i] == RAILS:
 			var rails_parent: int = s.parent[i]
+			# (A parent that swells, such as a star becoming a giant, may reach
+			# the conic: integrated, the body then meets it.)
 			var stays: bool = (
 				s.rails_tau > 0.0 and best == rails_parent
 				and _orbit_tau(s, i, rails_parent) < 1.25 * s.rails_tau
 				and not _disturbed(s, i, rails_parent)
+				and s.rail[i * ES] * (1.0 - s.rail[i * ES + 1]) > _clearance(s, i, rails_parent)
 			)
 			if not stays:
 				s.mode[i] = FREE
@@ -1206,10 +1288,10 @@ func _maintain(s: NBodyState) -> bool:
 		else:
 			s.hill[i] = INF
 		if (
-			s.mode[i] == FREE and s.rails_tau > 0.0 and best >= 0 and mass[i] < RAILS_MAX_MASS
+			s.mode[i] == FREE and s.rails_tau > 0.0 and best >= 0
 			and _orbit_tau(s, i, best) < 0.8 * s.rails_tau and not _disturbed(s, i, best)
 		):
-			if s.set_rails_from_state(i, best):
+			if s.set_rails_from_state(i, best, Units.G * s.g_scale * (mass[best] + mass[i])):
 				# Only orbits that stay clear of the parent: a plunging one is
 				# integrated, so its fall is found.
 				var e: float = s.rail[i * ES + 1]
@@ -1231,7 +1313,7 @@ func _orbit_tau(s: NBodyState, i: int, p: int) -> float:
 	var dy: float = s.pos[bi + 1] - s.pos[bp + 1]
 	var dz: float = s.pos[bi + 2] - s.pos[bp + 2]
 	var d2: float = dx * dx + dy * dy + dz * dz
-	return sqrt(d2 * sqrt(d2) / (Units.G * s.g_scale * (s.mass[i] + s.mass[p])))
+	return sqrt(d2 * sqrt(d2) / (Units.G * s.g_scale * (_final_mass[i] + _final_mass[p])))
 
 
 ## True when a third body has come inside the parent's Hill sphere (a moon
@@ -1244,7 +1326,7 @@ func _disturbed(s: NBodyState, i: int, p: int) -> bool:
 	for j: int in s.mass.size():
 		if j == i or j == p or s.mode[j] == GONE or s.mode[j] == GHOST or s.parent[j] == p:
 			continue
-		if s.mass[j] < 1e-3 * s.mass[i]:
+		if _final_mass[j] < 1e-3 * _final_mass[i]:
 			continue
 		var bj: int = j * 3
 		var dx: float = s.pos[bj] - s.pos[bp]

@@ -11,7 +11,8 @@
 		"jpl_satellites": "JPL Solar System Dynamics, Planetary Satellite Mean Elements and Physical Parameters (sizes, periods, eccentricities, inclinations): https://ssd.jpl.nasa.gov/sats/ ; positions along the orbit are approximate",
 		"iau_wgccre_2015": "IAU WGCCRE 2015 report (Archinal et al. 2018), directions of the planets' north poles",
 		"jpl_sbdb_comets": "JPL Small-Body Database osculating elements for 1P/Halley, 2P/Encke and C/1995 O1 (Hale-Bopp), rounded: https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html",
-		"belts": "Belts are generated, not real objects: the asteroid belt between 2.1 and 3.3 AU with the Kirkwood gaps (3:1, 5:2, 7:3 and 2:1 resonances with Jupiter), the Kuiper belt and its plutinos (3:2 with Neptune), and the Oort cloud from 2,000 to 100,000 AU (Murray & Dermott, Solar System Dynamics; NASA Solar System Exploration)"
+		"belts": "Belts are generated, not real objects: the asteroid belt between 2.1 and 3.3 AU with the Kirkwood gaps (3:1, 5:2, 7:3 and 2:1 resonances with Jupiter), the Kuiper belt and its plutinos (3:2 with Neptune), and the Oort cloud from 2,000 to 100,000 AU (Murray & Dermott, Solar System Dynamics; NASA Solar System Exploration)",
+		"ages": "The Sun's age (4.57 billion years): the age of the oldest meteorite grains (Bouvier & Wadhwa 2010), as given by NASA and English Wikipedia, Sun"
 	},
 	"belts_note": "Each belt is a crowd of small bodies drawn at random (the same every time) on orbits around its parent: a (AU) and e uniform in their ranges (a log-uniform when log_a is true) except in the gaps, inclinations folded-normal with i_sigma_deg (or random in all directions when isotropic), the rest uniform. Kinds: asteroid, icy, oort.",
 	"belts": [
@@ -107,6 +108,7 @@
 			"mass_kg": 1.98847e+30,
 			"radius_km": 695700.0,
 			"look": "sun",
+			"age_gyr": 4.57,
 			"luminosity_lsun": 1.0,
 			"temperature_k": 5772.0,
 			"rotation_hours": 609.12,

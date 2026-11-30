@@ -7,7 +7,8 @@
 	"sources": {
 		"wikipedia_alpha_centauri": "English Wikipedia, Alpha Centauri (A and B: Akeson et al. 2021, Ebrahimkutty et al. 2026; A–B orbit: Akeson et al. 2021), fetched 2026-11-29",
 		"wikipedia_proxima": "English Wikipedia, Proxima Centauri (star: Kervella et al. 2017, Anugu et al. 2026, Pineda et al. 2021; orbit around A–B: Kervella et al. 2017, periastron in about 283,000 years; planets b and d: Suárez Mascareño et al. 2025, minimum masses, circular orbits), fetched 2026-11-29",
-		"archive": "NASA Exoplanet Archive, Planetary Systems Composite Parameters (pscomppars), fetched 2026-11-29: https://exoplanetarchive.ipac.caltech.edu/ (Proxima b and d radii are predicted)"
+		"archive": "NASA Exoplanet Archive, Planetary Systems Composite Parameters (pscomppars), fetched 2026-11-29: https://exoplanetarchive.ipac.caltech.edu/ (Proxima b and d radii are predicted)",
+		"ages": "Ages: English Wikipedia, Alpha Centauri (A and B about 5.3 billion years, Joyce & Chaboyer 2018) and Proxima Centauri (4.85 billion years), fetched 2026-11-29"
 	},
 	"bodies": [
 		{
@@ -20,7 +21,8 @@
 			"temperature_k": 5748,
 			"rotation_hours": 528.0,
 			"look": "sun",
-			"barycenter_partner": "alpha_cen_b"
+			"barycenter_partner": "alpha_cen_b",
+			"age_gyr": 5.3
 		},
 		{
 			"id": "alpha_cen_b",
@@ -42,7 +44,8 @@
 				"arg_peri_deg": 231.519,
 				"mean_anomaly_deg": 201.2,
 				"period_days": 29133.0705
-			}
+			},
+			"age_gyr": 5.3
 		},
 		{
 			"id": "proxima",
@@ -65,7 +68,8 @@
 				"mean_anomaly_deg": 173.748,
 				"period_days": 199791750.0,
 				"around_pair": true
-			}
+			},
+			"age_gyr": 4.85
 		},
 		{
 			"id": "proxima_d",

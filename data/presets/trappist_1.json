@@ -5,7 +5,8 @@
 	"view_au": 0.075,
 	"frame": "Every orbit lies in one plane, the main orbit's: the catalogues give inclinations to the sky, not to each other. Masses in kg, radii in km. Where a planet's place along its orbit is not known, it is spread at the golden angle (approximate_phase).",
 	"sources": {
-		"archive": "NASA Exoplanet Archive, Planetary Systems Composite Parameters (pscomppars), fetched 2026-11-29: https://exoplanetarchive.ipac.caltech.edu/ (Agol et al. 2021)"
+		"archive": "NASA Exoplanet Archive, Planetary Systems Composite Parameters (pscomppars), fetched 2026-11-29: https://exoplanetarchive.ipac.caltech.edu/ (Agol et al. 2021)",
+		"ages": "Age: 7.6 billion years (Burgasser & Mamajek 2017), English Wikipedia, TRAPPIST-1"
 	},
 	"bodies": [
 		{
@@ -17,7 +18,8 @@
 			"luminosity_lsun": 0.000553,
 			"temperature_k": 2566,
 			"rotation_hours": 79.19999999999999,
-			"look": "star_red"
+			"look": "star_red",
+			"age_gyr": 7.6
 		},
 		{
 			"id": "trappist_1b",
